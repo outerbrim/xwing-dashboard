@@ -580,7 +580,7 @@ body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: 
 .spin-b { align-self: start; } .scen .spin-b { justify-self: start; }
 .wheel-w { position: relative; width: min(300px, 78vw); aspect-ratio: 1; margin: 6px auto 4px; }
 .wheel-w .wh { width: 100%; height: 100%; border-radius: 50%; transform: rotate(0deg); filter: drop-shadow(0 6px 18px rgba(0,0,0,.45)); }
-.wheel-w .wh.go { transition: transform 4.4s cubic-bezier(.12,.62,.08,1); }
+
 .wheel-w .ptr { position: absolute; left: 50%; top: -6px; width: 0; height: 0; margin-left: -12px; border-left: 12px solid transparent; border-right: 12px solid transparent; border-top: 22px solid var(--fg); filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); z-index: 2; }
 .wheel-w .hub { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: var(--surface); border: 3px solid var(--line); z-index: 1; }
 .spin-res { text-align: center; min-height: 28px; font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--accent); }
@@ -696,7 +696,7 @@ body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: 
 </dialog>
 
 <dialog id="dlg-ml" aria-labelledby="ml-h">
-  <div class="d-head"><h3 id="ml-h">Update lists</h3><button class="icon-btn" data-act="close" aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="d-head"><h3 id="ml-h">Edit match</h3><button class="icon-btn" data-act="close" aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="d-body" id="ml-body"></div>
 </dialog>
 
@@ -1329,7 +1329,7 @@ const tRes = m => { const me = m.me >= 0 ? m.me : 0; return m.winner < 0 ? 'D' :
 function tRec(t) { const r = { w: 0, l: 0, d: 0, ms: (t.matches || []).map(tMatch).filter(Boolean) }; r.ms.forEach(m => { const x = tRes(m); if (x === 'W') r.w++; else if (x === 'L') r.l++; else r.d++; }); return r; }
 function tLine(m) {
   const x = tRes(m), k = 'tm_' + m.id, open = HOPEN.has(k);
-  return `<div class="tmrow"><button class="ln tl" data-act="h-open" data-d="${k}" aria-expanded="${open}"><span><span class="tl1"><span>${esc(m.p[0].name)}</span><b><span class="s0">${m.p[0].score}</span> – <span class="s1">${m.p[1].score}</span></b><span>${esc(m.p[1].name)}</span></span><small>${fCol(m.p[0].faction)} vs ${fCol(m.p[1].faction)} · ${SCENARIOS[m.scenario] ? esc(SCENARIOS[m.scenario].n) : 'No scenario'} · ${x === 'W' ? '<span class="cw">Win</span>' : x === 'L' ? '<span class="cl">Loss</span>' : 'Draw'}</small></span></button>${open ? `<div class="rowh"><button class="ibtn sm" data-act="ml-edit" data-d="${m.id}" aria-label="Update lists for this match">${PEN}</button><span class="label">${dateStr(m.t)} · Update lists</span></div>` + [0, 1].map(i => `<div class="tsq"><span class="label">${esc(m.p[i].name)} · ${fCol(m.p[i].faction)}</span>${squadBlock(m.p[i].squad)}</div>`).join('') : ''}</div>`;
+  return `<div class="tmrow"><button class="ln tl" data-act="h-open" data-d="${k}" aria-expanded="${open}"><span><span class="tl1"><span>${esc(m.p[0].name)}</span><b><span class="s0">${m.p[0].score}</span> – <span class="s1">${m.p[1].score}</span></b><span>${esc(m.p[1].name)}</span></span><small>${fCol(m.p[0].faction)} vs ${fCol(m.p[1].faction)} · ${SCENARIOS[m.scenario] ? esc(SCENARIOS[m.scenario].n) : 'No scenario'} · ${x === 'W' ? '<span class="cw">Win</span>' : x === 'L' ? '<span class="cl">Loss</span>' : 'Draw'}</small></span></button>${open ? `<div class="rowh"><button class="ibtn sm" data-act="ml-edit" data-d="${m.id}" aria-label="Edit match">${PEN}</button><span class="label">${dateStr(m.t)} · Edit match</span></div>` + [0, 1].map(i => `<div class="tsq"><span class="label">${esc(m.p[i].name)} · ${fCol(m.p[i].faction)}</span>${squadBlock(m.p[i].squad)}</div>`).join('') : ''}</div>`;
 }
 function tForm(t) {
   const taken = new Set(H.tourn.filter(x => x.id !== t.id).flatMap(x => x.matches || [])), sel = new Set(t.matches || []);
@@ -1362,7 +1362,7 @@ function hMatches() {
   const ms = H.matches.filter(m => (HV.fac === 'all' || m.p.some(p => p.faction === HV.fac)) && (HV.mf === 'all' || m.mode === HV.mf));
   return facChips(true) + fmtChips('mf') + (ms.length ? `<div class="list-stack">${ms.map(m => {
     const open = HOPEN.has(m.id), sc = SCENARIOS[m.scenario], side = (i, r) => `<div class="side s${i} ${r ? 'r' : ''} ${m.winner === i ? 'won' : ''}"><span class="nm"><i></i>${esc(m.p[i].name)}</span><small>${fCol(m.p[i].faction)}</small></div>`;
-    return `<article class="match mrel"><div class="edl-pos"><button class="ibtn sm" data-act="ml-edit" data-d="${m.id}" aria-label="Update lists for this match">${PEN}</button></div><div class="fmt-pos">${fmtSel(m.mode, `data-fmt="${m.id}"`)}</div><button class="m-head" data-act="h-open" data-d="${m.id}" aria-expanded="${open}">
+    return `<article class="match mrel"><div class="edl-pos"><button class="ibtn sm" data-act="ml-edit" data-d="${m.id}" aria-label="Edit match">${PEN}</button></div><div class="fmt-pos">${fmtSel(m.mode, `data-fmt="${m.id}"`)}</div><button class="m-head" data-act="h-open" data-d="${m.id}" aria-expanded="${open}">
       <div class="m-meta padr padl"><span>${dateStr(m.t)}</span><span>${sc ? esc(sc.n) : 'No scenario'}</span><span>Rounds: ${m.round}</span>${m.sample ? '<span class="chip">Sample</span>' : ''}<span>${m.winner < 0 ? 'Draw' : tRes(m) === 'W' ? '<span class="cw">Win</span>' : '<span class="cl">Loss</span>'}</span></div>
       <div class="m-score">${side(0, false)}<span class="sc num"><span class="s0">${m.p[0].score}</span><span class="dash"> – </span><span class="s1">${m.p[1].score}</span></span>${showP2() ? side(1, true) : ''}</div></button>
       ${open ? `<div class="m-body">${[0, 1].map(i => `<div>${i === 1 ? `<div class="rowh"><button class="ibtn sm" data-act="m-edit" data-d="${m.id}" aria-label="Edit Player 2 name and date">${PEN}</button><span class="label">${esc(m.p[i].name)} · ${fCol(m.p[i].faction)} · scored ${m.p[i].score} (mission ${m.p[i].manual}, ships ${m.p[i].ships})</span></div>` : `<span class="label">${esc(m.p[i].name)} · ${fCol(m.p[i].faction)} · scored ${m.p[i].score} (mission ${m.p[i].manual}, ships ${m.p[i].ships})</span>`}${i === 1 && HV.me === m.id ? `<div class="rowh pad wrap"><input class="name-in box" id="me-name" value="${esc(m.p[1].name)}" maxlength="24" aria-label="Player 2 name" autocomplete="off"><input class="name-in box" type="date" id="me-date" value="${new Date(m.t - new Date(m.t).getTimezoneOffset() * 60000).toISOString().slice(0, 10)}" aria-label="Match date"><button class="btn sm primary" data-act="m-save" data-d="${m.id}">Save</button><button class="btn sm" data-act="m-edit" data-d="${m.id}">Cancel</button></div>` : ''}${squadBlock(m.p[i].squad)}</div>`).join('')}
@@ -1593,9 +1593,12 @@ function mergeKeep(old, neu) {
 }
 function mlRender() {
   const m = H.matches.find(x => x.id === MLid); if (!m) return;
-  $('#ml-body').innerHTML = `<p class="ml-note">Paste a new YASB link, Launch Bay Next link or XWS for either player. Ships that were destroyed or reached half health keep that status.</p>`
+  const ds = new Date(m.t - new Date(m.t).getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  $('#ml-body').innerHTML = `<label class="field" for="ml-date"><span>Date</span><input class="name-in box" type="date" id="ml-date" value="${ds}"></label>
+    <label class="field" for="ml-scn"><span>Scenario</span><select class="sel" id="ml-scn"><option value="">No scenario</option>${Object.entries(SCENARIOS).map(([k, v]) => `<option value="${k}" ${k === m.scenario ? 'selected' : ''}>${esc(v.n)}</option>`).join('')}</select></label>
+    <p class="ml-note">To update the lists, paste a new YASB link, Launch Bay Next link or XWS for either player. Ships that were destroyed or reached half health keep that status. Leave blank to keep a list as it is.</p>`
     + [0, 1].map(i => `<label class="field" for="ml-t${i}"><span>${esc(m.p[i].name)} · ${esc(fName(m.p[i].faction))}${m.p[i].squad ? ' · ' + m.p[i].squad.ships.length + ' ships' : ' · no list'}</span><textarea id="ml-t${i}" data-ml="${i}" placeholder="Leave blank to keep this list as it is" spellcheck="false" autocomplete="off"></textarea></label><div class="ml-out" id="ml-o${i}"></div>`).join('')
-    + `<button class="btn primary" id="ml-go" data-act="ml-save" disabled>Update lists</button>`;
+    + `<button class="btn primary" id="ml-go" data-act="ml-save">Save changes</button>`;
   MLtxt = ['', ''];
 }
 function mlPreview() {
@@ -1607,19 +1610,21 @@ function mlPreview() {
     any = true; const sq = r.squad;
     o.innerHTML = `<div class="msg ok">Found ${sq.ships.length} ship${sq.ships.length > 1 ? 's' : ''} · ${esc(fName(sq.faction))} · ${squadCost(sq)} squad points</div>`;
   });
-  $('#ml-go').disabled = !any || bad;
+  $('#ml-go').disabled = bad;
 }
 function mlSave() {
   const m = H.matches.find(x => x.id === MLid); if (!m) return;
   let n = 0;
+  const dv = $('#ml-date').value, ds0 = new Date(m.t - new Date(m.t).getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dv) && dv !== ds0) m.t = new Date(dv + 'T12:00:00').getTime();
+  m.scenario = $('#ml-scn').value;
   [0, 1].forEach(i => {
     const r = mlParse(i); if (!r || r.error) return;
     const q = mergeKeep(m.p[i].squad, r.squad);
     m.p[i].squad = q; if (FACTIONS[q.faction] && q.faction !== 'none') m.p[i].faction = q.faction;
     addList(q, i); n++;
   });
-  if (!n) return;
-  m.u = Date.now(); saveH(); $('#dlg-ml').close(); renderHistory(); toast('Lists updated. Ship damage was kept');
+  m.u = Date.now(); H.matches.sort((a, b) => b.t - a.t); saveH(); $('#dlg-ml').close(); renderHistory(); toast(n ? 'Match updated. Ship damage was kept' : 'Match updated');
 }
 /* ---------- scenario wheel ---------- */
 let spinT = 0, spinT2 = 0;
@@ -1632,20 +1637,18 @@ function spinStart() {
     const a0 = i * step - 90, a1 = a0 + step, c = a0 + step / 2;
     return `<path d="M0 0L${pt(a0)}A${R} ${R} 0 0 1 ${pt(a1)}Z" fill="${WCOL[i % WCOL.length]}" stroke="var(--surface)" stroke-width="2"/><text transform="rotate(${c}) translate(${R - 12},0)" text-anchor="end" dominant-baseline="central" fill="#fff" font-size="12.5" font-weight="700" font-family="var(--font-display)">${esc(short(k))}</text>`;
   }).join('')}</svg>`;
-  w.classList.remove('go'); w.style.transform = 'rotate(0deg)'; void w.offsetWidth;
   $('#spin-res').textContent = 'Spinning…';
-  const pick = Math.floor(Math.random() * n), jitter = (Math.random() - .5) * step * .7;
-  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, dur = reduce ? 600 : 4500;
+  const pick = Math.floor(Math.random() * n), jitter = (Math.random() - .5) * step * .7, dur = 4500;
   const deg = 360 * 5 + (360 - (pick + .5) * step) + jitter;
-  if (reduce) w.style.transition = 'transform .5s ease-out';
-  w.classList.add('go'); w.style.transform = `rotate(${deg}deg)`;
+  w.style.transform = `rotate(${deg}deg)`;
+  try { w.animate([{ transform: 'rotate(0deg)' }, { transform: `rotate(${deg}deg)` }], { duration: dur, easing: 'cubic-bezier(.12,.62,.08,1)' }); } catch (e) {}
   clearTimeout(spinT); clearTimeout(spinT2);
   spinT = setTimeout(() => {
     $('#spin-res').textContent = SCENARIOS[keys[pick]].n;
     spinT2 = setTimeout(() => {
       const dl = $('#dlg-spin'); if (dl.open) dl.close();
       S.scenario = keys[pick]; addLog('Scenario: ' + SCENARIOS[keys[pick]].n + ' (random)'); save(); renderAll();
-    }, 1300);
+    }, 3300);
   }, dur);
 }
 const A = {
