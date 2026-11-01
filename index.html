@@ -787,7 +787,7 @@ let H = { matches: [], lists: [], del: [], tourn: [] };
 try { const h = JSON.parse(localStorage.getItem(HKEY) || 'null'); if (h) H = { matches: h.matches || [], lists: h.lists || [], del: h.del || [], tourn: h.tourn || [], mig2: h.mig2 }; } catch (e) {}
 H.lists.forEach(l => { if (/%[0-9A-Fa-f]{2}/.test(l.name || '')) l.name = cleanName(l.name); });
 H.matches.forEach(m => m.p.forEach(p => { if (p.squad && /%[0-9A-Fa-f]{2}/.test(p.squad.name || '')) p.squad.name = cleanName(p.squad.name); }));
-const saveH = () => { try { localStorage.setItem(HKEY, JSON.stringify(H)); } catch (e) {} };
+const saveH = () => { try { localStorage.setItem(HKEY, JSON.stringify(H)); } catch (e) {} autoSync(); };
 let toastT = 0;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2400); }
 const sigOf = ships => ships.map(s => s.pid + ':' + s.ups.map(u => u.id).sort((a, b) => a - b).join('.')).sort().join(';');
@@ -1527,8 +1527,13 @@ function mergeH(j) {
   (j.lists || []).forEach(x => { if (x && x.sig && !H.lists.some(y => y.sig === x.sig)) { H.lists.push(x); l++; } });
   H.matches.sort((a, b) => b.t - a.t); return [m, l];
 }
-async function syncNow() {
-  if (!AUTH || syncing) return; syncing = true; renderHistory();
+let autoT = 0;
+function autoSync(delay = 3000) {
+  try { if (!AUTH || !SYNC_OK || syncing) return; } catch (e) { return; }
+  clearTimeout(autoT); autoT = setTimeout(() => syncNow(true), delay);
+}
+async function syncNow(quiet) {
+  if (!AUTH || syncing) return; syncing = true; if (!quiet) renderHistory();
   const hd = { Authorization: 'Bearer ' + AUTH.token };
   try {
     const r = await fetch('/api/sync', { headers: hd });
@@ -1538,9 +1543,10 @@ async function syncNow() {
     const body = JSON.stringify({ matches: H.matches.filter(x => !x.sample), lists: H.lists.filter(x => !x.sample), del: H.del || [], tourn: H.tourn || [] });
     const w = await fetch('/api/sync', { method: 'PUT', headers: hd, body });
     if (!w.ok) throw 0;
-    toast(`Synced. Added ${m} matches and ${l} lists from your account`);
-  } catch (e) { toast('Sync failed. Check your connection and try again'); }
-  finally { syncing = false; renderHistory(); }
+    if (!quiet || m || l) toast(m || l ? `Synced. Added ${m} matches and ${l} lists from your account` : 'Synced');
+    if (quiet && (m || l)) renderHistory();
+  } catch (e) { if (!quiet) toast('Sync failed. Check your connection and try again'); }
+  finally { syncing = false; if (!quiet) renderHistory(); }
 }
 function hAcct() {
   if (!SYNC_OK) return '';
@@ -1912,7 +1918,10 @@ new MutationObserver(() => { if (S.settings.p1name) applyP1(); }).observe(docume
   const t = S.timer;
   if (t.status === 'running' && t.endAt <= Date.now()) { t.status = 'done'; t.remaining = 0; }
   if (t.total !== S.settings.minutes * 60000 && t.status === 'idle') { t.total = t.remaining = S.settings.minutes * 60000; }
-  migrate(); takeAuth();
+  migrate(); takeAuth(); autoSync(800);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') autoSync(300); });
+  window.addEventListener('online', () => autoSync(500));
+  setInterval(() => { if (document.visibilityState === 'visible') autoSync(100); }, 90000);
   // First run: show five sample games so the History screens have something to display. They are marked as samples and can be removed there.
   try { if (H.matches.some(m => m.sample) || H.lists.some(l => l.sample)) { H.matches = H.matches.filter(m => !m.sample); H.lists = H.lists.filter(l => !l.sample); saveH(); } localStorage.setItem('xwdash.sample1', '1'); } catch (e) {}
   syncWarned(); buildTicks(); renderAll(); wake();
