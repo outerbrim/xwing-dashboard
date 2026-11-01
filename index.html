@@ -1527,13 +1527,21 @@ function mergeH(j) {
   (j.lists || []).forEach(x => { if (x && x.sig && !H.lists.some(y => y.sig === x.sig)) { H.lists.push(x); l++; } });
   H.matches.sort((a, b) => b.t - a.t); return [m, l];
 }
+let SYNCST = { t: +(localStorage.getItem('xwdash.lastsync') || 0), err: false };
+function syncLine() {
+  if (syncing) return 'Syncing…';
+  if (SYNCST.err) return '<b style="color:var(--p2)">Last sync failed.</b> Will try again shortly.' + (SYNCST.t ? ' Last success: ' + syncWhen() : '');
+  return SYNCST.t ? 'Last synced: ' + syncWhen() : 'Not synced yet on this device.';
+}
+function syncWhen() { const d = new Date(SYNCST.t), n = new Date(), tm = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); return d.toDateString() === n.toDateString() ? tm : dateStr(SYNCST.t) + ', ' + tm; }
+function syncMark(ok) { SYNCST.err = !ok; if (ok) { SYNCST.t = Date.now(); try { localStorage.setItem('xwdash.lastsync', SYNCST.t); } catch (e) {} } const el = document.getElementById('sync-st'); if (el) el.innerHTML = syncLine(); }
 let autoT = 0;
 function autoSync(delay = 3000) {
   try { if (!AUTH || !SYNC_OK || syncing) return; } catch (e) { return; }
   clearTimeout(autoT); autoT = setTimeout(() => syncNow(true), delay);
 }
 async function syncNow(quiet) {
-  if (!AUTH || syncing) return; syncing = true; if (!quiet) renderHistory();
+  if (!AUTH || syncing) return; syncing = true; if (!quiet) renderHistory(); else { const el = document.getElementById('sync-st'); if (el) el.innerHTML = syncLine(); }
   const hd = { Authorization: 'Bearer ' + AUTH.token };
   try {
     const r = await fetch('/api/sync', { headers: hd });
@@ -1543,15 +1551,16 @@ async function syncNow(quiet) {
     const body = JSON.stringify({ matches: H.matches.filter(x => !x.sample), lists: H.lists.filter(x => !x.sample), del: H.del || [], tourn: H.tourn || [] });
     const w = await fetch('/api/sync', { method: 'PUT', headers: hd, body });
     if (!w.ok) throw 0;
+    syncing = false; syncMark(true);
     if (!quiet || m || l) toast(m || l ? `Synced. Added ${m} matches and ${l} lists from your account` : 'Synced');
     if (quiet && (m || l)) renderHistory();
-  } catch (e) { if (!quiet) toast('Sync failed. Check your connection and try again'); }
+  } catch (e) { syncing = false; syncMark(false); if (!quiet) toast('Sync failed. Check your connection and try again'); }
   finally { syncing = false; if (!quiet) renderHistory(); }
 }
 function hAcct() {
   if (!SYNC_OK) return '';
   return `<p class="txt">${AUTH ? `Logged in with Discord as <b>${esc(AUTH.name)}</b>. Sync sends this device's matches to your account and brings your other devices' matches here.` : 'Log in with Discord to keep your history in your account and share it between your phone and computer.'}</p>
-    <div class="chipset">${AUTH ? `<button class="btn sm" data-act="d-sync" ${syncing ? 'disabled' : ''}>${syncing ? 'Syncing…' : 'Sync now'}</button><button class="btn sm" data-act="d-logout">Log out</button>` : '<button class="btn sm" data-act="d-login">Log in with Discord</button>'}</div>`;
+    ${AUTH ? `<p class="txt" id="sync-st">${syncLine()}</p>` : ''}<div class="chipset">${AUTH ? `<button class="btn sm" data-act="d-sync" ${syncing ? 'disabled' : ''}>${syncing ? 'Syncing…' : 'Sync now'}</button><button class="btn sm" data-act="d-logout">Log out</button>` : '<button class="btn sm" data-act="d-login">Log in with Discord</button>'}</div>`;
 }
 function hBackup() {
   return `${hAcct()}<details class="bk"><summary>Back up or restore your history</summary><div class="d-body" style="padding:8px 0 0">
@@ -1638,7 +1647,7 @@ const WCOL = ['#1a8fa8', '#b5473f', '#a68a5b', '#3f8f6b', '#6f58b8'];
 function spinStart() {
   const keys = Object.keys(SCENARIOS), n = keys.length, R = 100, step = 360 / n, w = $('#wheel');
   const pt = a => (Math.cos(a * Math.PI / 180) * R).toFixed(2) + ' ' + (Math.sin(a * Math.PI / 180) * R).toFixed(2);
-  const short = k => SCENARIOS[k].n.split(' ')[0];
+  const short = k => k === 'ancient' ? 'Knowledge' : SCENARIOS[k].n.split(' ')[0];
   w.innerHTML = `<svg viewBox="-104 -104 208 208" width="100%" height="100%"><circle r="103" fill="var(--surface-3)"/>${keys.map((k, i) => {
     const a0 = i * step - 90, a1 = a0 + step, c = a0 + step / 2;
     return `<path d="M0 0L${pt(a0)}A${R} ${R} 0 0 1 ${pt(a1)}Z" fill="${WCOL[i % WCOL.length]}" stroke="var(--surface)" stroke-width="2"/><text transform="rotate(${c}) translate(${R - 12},0)" text-anchor="end" dominant-baseline="central" fill="#fff" font-size="12.5" font-weight="700" font-family="var(--font-display)">${esc(short(k))}</text>`;
