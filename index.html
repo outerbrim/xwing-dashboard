@@ -585,6 +585,13 @@ body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: 
 .wheel-w .hub { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: var(--surface); border: 3px solid var(--line); z-index: 1; }
 .spin-res { text-align: center; min-height: 28px; font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--accent); }
 .ml-out .msg { margin-top: 6px; }
+.nbar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--surface-3); gap: 2px; } .nbar.big { height: 22px; border-radius: 8px; }
+.nbar i { display: block; height: 100%; } .nbar .w { background: var(--p1); } .nbar .l { background: var(--p2); } .nbar .d { background: var(--fg-faint); }
+.nem-sum { display: grid; gap: 6px; padding: 12px; background: var(--surface); border-radius: 12px; }
+.nem-sum .big-n { font-family: var(--font-display); font-size: 30px; font-weight: 700; line-height: 1; } .nem-sum .sub { color: var(--fg-dim); font-size: 13px; }
+.nem-h { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-dim); font-weight: 700; margin: 10px 0 2px; }
+.nrow { display: grid; gap: 5px; padding: 9px 12px; background: var(--surface); border-radius: 10px; font-size: 13.5px; } .nrow .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; } .nrow .top > span:first-child { min-width: 0; overflow-wrap: anywhere; } .nrow .top b { font-family: var(--font-display); white-space: nowrap; }
+.nem-ctl { display: grid; gap: 8px; }
 .who-l { font-family: var(--font-display); font-weight: 700; font-size: 14px; color: var(--fg); margin: 2px 0 0; }
 .ml-note { font-size: 12.5px; color: var(--fg-dim); }
 .g-rbar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
@@ -1290,7 +1297,7 @@ function renderImport() {
 let impTarget = 0, impParsed = null, impSel = null, impSelId = '';
 
 /* ---------- history screens ---------- */
-const HV = { me: null, openList: null, te: null, tf: 'all', le: null, pl: [true, true], tab: 'matches', fac: 'all', fmt: 'all', mf: 'all', who: 0, drill: {}, upSlot: '' };
+const HV = { nem: null, nf: 'all', me: null, openList: null, te: null, tf: 'all', le: null, pl: [true, true], tab: 'matches', fac: 'all', fmt: 'all', mf: 'all', who: 0, drill: {}, upSlot: '' };
 function loadSample() {
   const smp = window.XW_SAMPLE; if (!smp) return null; let m = 0, l = 0;
   smp.matches.forEach(x => { if (!H.matches.some(y => y.id === x.id)) { H.matches.push(JSON.parse(JSON.stringify(x))); m++; } });
@@ -1365,7 +1372,7 @@ function hMatches() {
     return `<article class="match mrel"><div class="edl-pos"><button class="ibtn sm" data-act="ml-edit" data-d="${m.id}" aria-label="Edit match">${PEN}</button></div><div class="fmt-pos">${fmtSel(m.mode, `data-fmt="${m.id}"`)}</div><button class="m-head" data-act="h-open" data-d="${m.id}" aria-expanded="${open}">
       <div class="m-meta padr padl"><span>${dateStr(m.t)}</span><span>${sc ? esc(sc.n) : 'No scenario'}</span><span>Rounds: ${m.round}</span>${m.sample ? '<span class="chip">Sample</span>' : ''}<span>${m.winner < 0 ? 'Draw' : tRes(m) === 'W' ? '<span class="cw">Win</span>' : '<span class="cl">Loss</span>'}</span></div>
       <div class="m-score">${side(0, false)}<span class="sc num"><span class="s0">${m.p[0].score}</span><span class="dash"> – </span><span class="s1">${m.p[1].score}</span></span>${showP2() ? side(1, true) : ''}</div></button>
-      ${open ? `<div class="m-body">${[0, 1].map(i => `<div>${i === 1 ? `<div class="rowh"><button class="ibtn sm" data-act="m-edit" data-d="${m.id}" aria-label="Edit Player 2 name and date">${PEN}</button><span class="label">${esc(m.p[i].name)} · ${fCol(m.p[i].faction)} · scored ${m.p[i].score} (mission ${m.p[i].manual}, ships ${m.p[i].ships})</span></div>` : `<span class="label">${esc(m.p[i].name)} · ${fCol(m.p[i].faction)} · scored ${m.p[i].score} (mission ${m.p[i].manual}, ships ${m.p[i].ships})</span>`}${i === 1 && HV.me === m.id ? `<div class="rowh pad wrap"><input class="name-in box" id="me-name" value="${esc(m.p[1].name)}" maxlength="24" aria-label="Player 2 name" autocomplete="off"><input class="name-in box" type="date" id="me-date" value="${new Date(m.t - new Date(m.t).getTimezoneOffset() * 60000).toISOString().slice(0, 10)}" aria-label="Match date"><button class="btn sm primary" data-act="m-save" data-d="${m.id}">Save</button><button class="btn sm" data-act="m-edit" data-d="${m.id}">Cancel</button></div>` : ''}${squadBlock(m.p[i].squad)}</div>`).join('')}
+      ${open ? `<div class="m-body">${[0, 1].map(i => `<div><div class="rowh"><button class="ibtn sm" data-act="m-edit" data-d="${m.id}|${i}" aria-label="Edit ${esc(m.p[i].name)}'s name">${PEN}</button><span class="label">${esc(m.p[i].name)} · ${fCol(m.p[i].faction)} · scored ${m.p[i].score} (mission ${m.p[i].manual}, ships ${m.p[i].ships})</span></div>${HV.me === m.id + '|' + i ? `<div class="rowh pad wrap"><input class="name-in box" id="me-name" value="${esc(m.p[i].name)}" maxlength="24" aria-label="Player name" autocomplete="off"><button class="btn sm primary" data-act="m-save" data-d="${m.id}|${i}">Save</button><button class="btn sm" data-act="m-edit" data-d="${m.id}|${i}">Cancel</button></div>` : ''}${squadBlock(m.p[i].squad)}</div>`).join('')}
         <p class="txt">${m.reason === 'target' ? 'Won on reaching the target score' : m.reason === 'elimination' ? 'Ended when one side had no ships left' : m.reason === 'rounds' ? 'Went the full number of rounds' : 'Ended manually'} · round ${m.round} · ${Math.round(m.usedMs / 60000)} minutes played</p>
         ${m.notes ? `<p class="txt"><b>Notes.</b> ${esc(m.notes)}</p>` : ''}<div class="s-actions"><button class="btn sm danger" data-act="h-del" data-d="${m.id}">Delete match</button></div></div>` : ''}</article>`;
   }).join('')}</div>` : emptyHist('No matches for those filters yet.'));
@@ -1463,8 +1470,41 @@ function pieSection(es) {
   const key = parts.map(p => `<div class="pie-l"><i style="background:${p.c}"></i><span>${esc(fName(p.f))}</span><b>${p.n}</b><small>${pct(p.n, tot)}%</small></div>`).join('');
   return `<div class="sec-h"><button class="sec-t" data-act="h-fold" data-d="pie" aria-expanded="${open}"><svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg><h4>List Breakdown</h4></button></div>${open ? `<div class="pie"><svg viewBox="-90 -90 180 180" role="img" aria-label="Lists used by faction">${slices}</svg><div class="pie-k">${key}</div></div>` : ''}`;
 }
+const normN = n => String(n || '').trim().toLowerCase();
+const resOf = m => m.winner === 0 ? 'w' : m.winner === -1 ? 'd' : 'l';
+function nBar(w, l, d, big) { const t = Math.max(1, w + l + d); return `<div class="nbar${big ? ' big' : ''}" role="img" aria-label="${w} wins, ${l} losses, ${d} draws">${w ? `<i class="w" style="width:${100 * w / t}%"></i>` : ''}${l ? `<i class="l" style="width:${100 * l / t}%"></i>` : ''}${d ? `<i class="d" style="width:${100 * d / t}%"></i>` : ''}</div>`; }
+function nRows(ms, keyf) {
+  const M = new Map(); ms.forEach(m => { const k = keyf(m); let r = M.get(k.id); if (!r) { r = { ...k, w: 0, l: 0, d: 0 }; M.set(k.id, r); } r[resOf(m)]++; });
+  return [...M.values()].sort((a, b) => (b.w + b.l + b.d) - (a.w + a.l + a.d) || b.w - a.w).map(r => { const n = r.w + r.l + r.d;
+    return `<div class="nrow"><div class="top"><span>${r.html}</span><b>${recHtml(r.w, r.l, r.d)} · ${pct(r.w, n)}%</b></div>${nBar(r.w, r.l, r.d)}</div>`; }).join('');
+}
+function hNemesis() {
+  const open = !HFOLD.has('nemesis');
+  const head = `<div class="sec-h"><button class="sec-t" data-act="h-fold" data-d="nemesis" aria-expanded="${open}"><svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg><h4>Nemesis</h4></button></div>`;
+  if (!open) return head;
+  const pool = H.matches.filter(m => m.p[1] && (HV.nf === 'all' || m.mode === HV.nf));
+  const names = new Map();
+  pool.forEach(m => { const k = normN(m.p[1].name); if (!k) return; let r = names.get(k); if (!r) { r = { k, label: m.p[1].name.trim(), n: 0 }; names.set(k, r); } r.n++; });
+  const list = [...names.values()].sort((a, b) => b.n - a.n || a.label.localeCompare(b.label));
+  const named = list.filter(r => r.k !== 'player 2'), top = (named[0] || list[0]) || null;
+  const auto = HV.nem == null, sel = auto ? (top ? top.k : '__all') : HV.nem;
+  const nf = [['all', 'All'], ['person', 'In person'], ['online', 'Online']].map(([k, t]) => `<button class="btn sm" data-act="n-fmt" data-d="${k}" aria-pressed="${HV.nf === k}">${t}</button>`).join('');
+  const opts = [`<option value="__all" ${sel === '__all' ? 'selected' : ''}>All opponents (${pool.length})</option>`].concat(list.map(r => `<option value="${esc(r.k)}" ${sel === r.k ? 'selected' : ''}>${esc(r.k === 'player 2' ? 'Player 2 (unnamed)' : r.label)} (${r.n})</option>`));
+  if (sel !== '__all' && !names.has(sel)) opts.push(`<option value="${esc(sel)}" selected>${esc(sel)} (0)</option>`);
+  const ctl = `<div class="nem-ctl"><div class="chipset"><span class="label">Format</span>${nf}</div>
+    <label class="field" for="nem-sel"><span>Opponent</span><select class="sel" id="nem-sel" data-nem>${opts.join('')}</select></label>
+    <div class="chipset"><button class="btn sm" data-act="n-auto" aria-pressed="${auto}">Pick most played</button></div></div>`;
+  const ms = sel === '__all' ? pool : pool.filter(m => normN(m.p[1].name) === sel);
+  const label = sel === '__all' ? 'all opponents' : ((names.get(sel) || {}).label || sel);
+  if (!ms.length) return head + ctl + `<p class="txt">No games against ${esc(label)} in this format yet.</p>`;
+  const w = ms.filter(m => resOf(m) === 'w').length, d = ms.filter(m => resOf(m) === 'd').length, l = ms.length - w - d;
+  const sum = `<div class="nem-sum"><span class="label">${sel === '__all' ? 'Against all opponents' : 'Your nemesis'}</span><span class="big-n">${sel === '__all' ? '' : esc(label) + ' · '}${pct(w, ms.length)}% <small>win rate</small></span>${nBar(w, l, d, true)}<span class="sub">${recHtml(w, l, d)} in ${ms.length} game${ms.length > 1 ? 's' : ''}${d ? ' (' + d + ' draw' + (d > 1 ? 's' : '') + ')' : ''}</span></div>`;
+  const scn = nRows(ms, m => ({ id: m.scenario || '', html: esc((SCENARIOS[m.scenario] || {}).n || 'No scenario') }));
+  const fac = nRows(ms, m => ({ id: m.p[0].faction + '|' + m.p[1].faction, html: fCol(m.p[0].faction) + ' vs ' + fCol(m.p[1].faction) }));
+  return head + ctl + sum + `<div class="nem-h">By scenario</div><div class="list-stack">${scn}</div><div class="nem-h">By faction matchup (you vs them)</div><div class="list-stack">${fac}</div>`;
+}
 function hInsights() {
-  if (!H.matches.some(m => m.p.some(p => p.squad))) return emptyHist('Stats appear once you have saved matches with lists loaded.');
+  if (!H.matches.some(m => m.p.some(p => p.squad))) return (H.matches.length && (!showP2() || HV.who === 0) ? hNemesis() : '') + emptyHist('Stats appear once you have saved matches with lists loaded.');
   const d = HV.drill;
   const es = entries();
   const chips = Object.entries(d).filter(([, v]) => v != null).map(([k, v]) => {
@@ -1473,7 +1513,8 @@ function hInsights() {
   }).join('');
   const whoSeg = showP2() ? `<div class="seg" role="group"><button data-act="h-who" data-d="0" aria-pressed="${HV.who === 0}">My insights</button><button data-act="h-who" data-d="1" aria-pressed="${HV.who === 1}">Opponent insights</button></div><p class="who-l">${HV.who === 0 ? 'Player 1 (you)' : 'Player 2'}</p>` : '';
   const controls = `${whoSeg}${facChips()}${fmtChips('fmt')}${chips ? `<div class="chipset"><span class="label">Filtered by</span>${chips}</div>` : ''}`;
-  if (!es.length) return controls + emptyHist(showP2() && HV.who === 1 && !H.matches.some(m => m.p[1].squad) ? 'No Player 2 lists saved yet.' : HV.fmt !== 'all' ? `No ${FMT[HV.fmt].toLowerCase()} games yet. Set the format on the main screen, or edit it on the Matches tab.` : 'No lists match these filters.');
+  const nem = (!showP2() || HV.who === 0) ? hNemesis() : '';
+  if (!es.length) return controls + nem + emptyHist(showP2() && HV.who === 1 && !H.matches.some(m => m.p[1].squad) ? 'No Player 2 lists saved yet.' : HV.fmt !== 'all' ? `No ${FMT[HV.fmt].toLowerCase()} games yet. Set the format on the main screen, or edit it on the Matches tab.` : 'No lists match these filters.');
   const w = es.filter(e => e.res === 'w').length, ships = es.flatMap(e => shipsOfE(e)), lost = ships.filter(s => s.end === 'dead').length;
   const killed = es.reduce((a, e) => a + ((e.m.p[1 - e.i].squad || { ships: [] }).ships.filter(s => s.end === 'dead').length), 0);
   const tiles = `<div class="tiles"><div class="tile"><b>${es.length}</b><span>lists flown</span></div><div class="tile"><b>${pct(w, es.length)}%</b><span>win rate (${w} of ${es.length})</span></div><div class="tile"><b>${(es.reduce((a, e) => a + e.score, 0) / es.length).toFixed(1)}</b><span>average score</span></div><div class="tile"><b>${killed}</b><span>enemy ships destroyed</span></div><div class="tile"><b>${Math.round(es.reduce((a, e) => a + e.m.p[e.i].manual, 0) / es.length)} / ${Math.round(es.reduce((a, e) => a + e.m.p[e.i].ships, 0) / es.length)}</b><span>mission / ship points per game</span></div>${favTile(es)}</div>`;
@@ -1498,7 +1539,8 @@ function hInsights() {
     + section('upgrades', 'Upgrades', `${upsShown.length} different upgrades${HV.upSlot ? ' in ' + esc(HV.upSlot) : ''}.${S.settings.tapFilter ? ' Tap one to see which pilots carry it.' : ''}`, top(upsShown, 25).map(r => irow(r, 'up', r.id, 'carrier lost')), 'Upgrade', slotChips)
     + section('pairs', 'Pilot and Upgrade Pairs', 'Combinations used more than once.', top(combos, 12).map(r => irow(r, 'pid', r.id.split('|')[0], 'carrier lost')), 'Combination')
     + section('scenarios', 'Scenarios', 'How these lists did in each scenario.', top(scn).map(r => irow(r, 'scn', r.id, '')), 'Scenario')
-    + section('matchups', 'Faction Matchups', (S.settings.tapFilter ? 'Tap to see those games only.' : ''), top(mu).map(r => irow(r, 'mu', r.id, '')), 'Matchup');
+    + section('matchups', 'Faction Matchups', (S.settings.tapFilter ? 'Tap to see those games only.' : ''), top(mu).map(r => irow(r, 'mu', r.id, '')), 'Matchup')
+    + nem;
 }
 /* ---------- Discord account and sync (works on the hosted site only) ---------- */
 const AKEY = 'xwdash.auth';
@@ -1762,13 +1804,14 @@ const A = {
   'h-tab'(d) { HV.tab = d.d; renderHistory(); },
   'h-fmt'(d, b) { HV[b.dataset.k] = d.d; renderHistory(); },
   'h-fac'(d) { HV.fac = d.d; renderHistory(); },
+  'n-fmt'(d) { HV.nf = d.d; renderHistory(); },
+  'n-auto'() { HV.nem = null; renderHistory(); },
   'h-who'(d) { HV.who = +d.d; HV.drill = {}; HV.openList = null; renderHistory(); },
   'm-edit'(d) { HV.me = HV.me === d.d ? null : d.d; renderHistory(); },
   'm-save'(d) {
-    const m = H.matches.find(x => x.id === d.d); if (!m) return;
-    m.p[1].name = ($('#me-name').value.trim().slice(0, 24)) || 'Player 2';
-    const v = $('#me-date').value; if (/^\d{4}-\d{2}-\d{2}$/.test(v)) m.t = new Date(v + 'T12:00:00').getTime();
-    m.u = Date.now(); H.matches.sort((a, b) => b.t - a.t); saveH(); HV.me = null; renderHistory();
+    const [id, k] = d.d.split('|'), m = H.matches.find(x => x.id === id), pi = +k; if (!m || !m.p[pi]) return;
+    m.p[pi].name = ($('#me-name').value.trim().slice(0, 24)) || 'Player ' + (pi + 1);
+    m.u = Date.now(); saveH(); HV.me = null; renderHistory();
   },
   'ilist'(d) { HV.openList = HV.openList === d.d ? null : d.d; renderHistory(); },
   't-f'(d) { HV.tf = d.d; renderHistory(); },
@@ -1855,6 +1898,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
+  if (t.dataset && t.dataset.nem != null) { HV.nem = t.value; renderHistory(); return; }
   if (t.dataset && t.dataset.fmt != null) {
     const v = t.value;
     if (t.dataset.fmt === 'cur') { S.format = v; save(); t.classList.toggle('unset', !v); }
