@@ -518,7 +518,7 @@ body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: 
 @media (orientation: landscape) and (max-height: 520px) {
   .glance { gap: 6px; padding-top: calc(6px + env(safe-area-inset-top, 0px)); padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
   .g-clock { flex: none; min-height: 118px; } .g-clock .g-time { font-size: min(9vw, 13vh); } .g-face { row-gap: 0; }
-  .g-score { container-type: size; gap: 4px; padding: 8px 6px; } .g-num { font-size: min(50cqh, 40cqw); } .g-track { display: none; } .g-name { font-size: 13px; }
+  .g-score { container-type: size; gap: 4px; padding: 8px 6px; } .g-score { flex-direction: row; justify-content: space-between; gap: 8px; } .g-score .g-hit .g-num { font-size: min(62cqh, 26cqw); } .g-score .g-hit { gap: 2px; } .g-score .g-add { display: grid; grid-template-columns: 1fr 1fr; width: 118px; flex: none; align-content: center; } .g-score .g-add button { max-width: none; min-height: 36px; } .g-hint { display: none; } .g-more { display: none; } .g-track { display: none; } .g-name { font-size: 13px; }
 }
 .rowh { display: flex; align-items: center; gap: 8px; }
 .m-tog { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; text-align: left; font-weight: 700; font-size: 15px; min-height: 44px; }
@@ -592,6 +592,49 @@ body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: 
 .nem-h { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-dim); font-weight: 700; margin: 10px 0 2px; }
 .nrow { display: grid; gap: 5px; padding: 9px 12px; background: var(--surface); border-radius: 10px; font-size: 13.5px; } .nrow .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; } .nrow .top > span:first-child { min-width: 0; overflow-wrap: anywhere; } .nrow .top b { font-family: var(--font-display); white-space: nowrap; }
 .nem-ctl { display: grid; gap: 8px; }
+/* glance pages */
+#glance-body { display: block; overflow-y: auto; overscroll-behavior-y: contain; scroll-snap-type: y mandatory; scrollbar-width: none; }
+#glance-body::-webkit-scrollbar { display: none; }
+.g-page { height: 100%; min-height: 100%; scroll-snap-align: start; scroll-snap-stop: always; display: flex; flex-direction: column; gap: 12px; }
+.g-page + .g-page { padding-top: 2px; }
+.g-nr { min-height: 34px; padding: 0 12px; font-size: 13px; }
+.g-hit { flex: 1; width: 100%; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: inherit; -webkit-tap-highlight-color: transparent; }
+.g-hit .g-num { font-size: min(36vw, 30vh); }
+.g-more { text-align: center; font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--fg-dim); min-height: 26px; flex: none; }
+.g-hint { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--fg-dim); font-weight: 600; }
+.g-add { display: flex; gap: 6px; justify-content: center; width: 100%; flex: none; }
+.g-add button { flex: 1; max-width: 62px; min-height: 40px; border-radius: 12px; background: color-mix(in srgb, var(--c) 28%, var(--surface-3)); font-weight: 700; font-size: 15px; color: var(--fg); }
+.g-add button.m { flex: .7; background: var(--surface-3); color: var(--fg-dim); }
+.g-add button:active { transform: scale(.94); }
+.g2-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex: none; }
+.g2-top .lbl { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--fg-dim); }
+.g2-cols { flex: 1; min-height: 0; overflow-y: auto; display: grid; gap: 14px; align-content: start; padding-bottom: 8px; }
+@media (orientation: landscape) { .g2-cols { grid-template-columns: 1fr 1fr; } }
+.g2-col { display: grid; gap: 8px; align-content: start; --c: var(--p1); --ct: var(--p1t); }
+.g2-col[data-i="1"] { --c: var(--p2); --ct: var(--p2t); }
+.g2-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 6px 4px; border-bottom: 2px solid var(--c); }
+.g2-h b { font-size: 16px; text-transform: uppercase; letter-spacing: .05em; overflow-wrap: anywhere; } .g2-h .num { font-size: 26px; font-weight: 700; color: var(--ct); }
+.swap .g2-cols { direction: ltr; } .swap .g2-col:first-child { order: 2; }
+.gs { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.gs[data-state="dead"] { opacity: .62; }
+.gs-n b { display: block; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gs-n small { display: block; font-size: 11.5px; color: var(--fg-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gs-n small.st-half { color: #f2c94c; font-weight: 600; } .gs-n small.st-dead { color: #ff6b6b; font-weight: 600; }
+.gs-c { display: flex; gap: 6px; }
+.gm { display: flex; align-items: center; gap: 1px; background: var(--surface-3); border-radius: 12px; padding: 2px; }
+.gm button { width: 34px; height: 38px; border-radius: 10px; font-size: 19px; font-weight: 700; display: grid; place-items: center; } .gm button:disabled { opacity: .3; }
+.gm .gv { min-width: 34px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; font-weight: 700; font-size: 16px; }
+.gp-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.gp-top .num { font-size: 54px; font-weight: 700; line-height: 1; color: var(--p1t); }
+.gp-top[data-i="1"] .num { color: var(--p2t); }
+.gp-top .gp-add { display: flex; gap: 6px; } .gp-add button { min-width: 46px; min-height: 46px; border-radius: 12px; background: var(--surface-3); font-weight: 700; font-size: 16px; }
+.gp-list { display: grid; gap: 8px; }
+.rl-sec { display: grid; gap: 6px; padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.rl-sec h4 { margin: 0; font-family: var(--font-display); font-size: 17px; letter-spacing: .03em; display: flex; align-items: center; gap: 8px; }
+.rl-sec h4 i { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.rl-sec .k { font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--fg-dim); font-weight: 700; margin-top: 4px; }
+.rl-sec p { margin: 0; font-size: 14px; line-height: 1.45; } .rl-sec ul { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.45; } .rl-sec li { margin: 2px 0; }
+.rl-sec .tk-r { color: #ff6b6b; font-weight: 600; } .rl-sec .tk-p { color: #b58cff; font-weight: 600; }
 .who-l { font-family: var(--font-display); font-weight: 700; font-size: 14px; color: var(--fg); margin: 2px 0 0; }
 .ml-note { font-size: 12.5px; color: var(--fg-dim); }
 .g-rbar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
@@ -695,6 +738,16 @@ body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: 
     <div id="imp-out"></div>
     <button class="btn primary" id="imp-go" data-act="imp-load" disabled>Load squad</button>
   </div>
+</dialog>
+
+<dialog id="dlg-rules" aria-labelledby="rl-h">
+  <div class="d-head"><h3 id="rl-h">Rules</h3><button class="icon-btn" data-act="close" aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="d-body" id="rl-body"></div>
+</dialog>
+
+<dialog id="dlg-gp" aria-labelledby="gp-h">
+  <div class="d-head"><h3 id="gp-h">Player</h3><button class="icon-btn" data-act="close" aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="d-body" id="gp-body"></div>
 </dialog>
 
 <dialog id="dlg-spin" aria-labelledby="spin-h">
@@ -938,16 +991,19 @@ const upPoints = (u, ship) => {
   let p = u.p; if (Array.isArray(p)) p = p[0];
   return p || 0;
 };
+// Cards whose printed stat line changes the ship (the card text alone doesn't say so).
+const MODS = { soullessone: { hull: 2 }, stealthdevice: { agility: 1 } };
 function makeShip(pid, upIds, unknown = []) {
   const p = D.pilots[pid]; if (!p) return null;
   const base = D.ships[p.sh] || {};
   const ov = p.ov || {};
-  let hull = ov.hull ?? base.h ?? 0, sh = ov.shields ?? base.s ?? 0, fo = p.fo || 0;
+  let hull = ov.hull ?? base.h ?? 0, sh = ov.shields ?? base.s ?? 0, fo = p.fo || 0, ag = ov.agility ?? base.g ?? 0;
   const ups = [];
   for (const id of upIds) {
     const u = D.upgrades[id]; if (!u) continue;
     if (u.x === 'hullupgrade') hull += 1;
     if (u.x === 'shieldupgrade') sh += 1;
+    const md = MODS[u.x]; if (md) { hull += md.hull || 0; sh += md.shields || 0; ag += md.agility || 0; }
     fo += u.fo || 0;
     ups.push({ id: +id, n: u.n, s: u.s, p: upPoints(u), c: u.c || 0, cc: u.c || 0, t: u.t || '' });
   }
@@ -955,7 +1011,7 @@ function makeShip(pid, upIds, unknown = []) {
   const tok = {}; TOKENS.forEach(([k]) => tok[k] = 0);
   return {
     uid: uid(), pid: +pid, n: p.n, ship: p.sh, u: p.u, init: p.i ?? 0, pts, text: p.t || '',
-    atk: base.a ?? 0, agi: ov.agility ?? base.g ?? 0, actions: base.ac || [],
+    atk: base.a ?? 0, agi: ag, actions: base.ac || [],
     hull, hullMax: hull, sh, shMax: sh, ch: p.c || 0, chMax: p.c || 0, fo, foMax: fo, en: base.en || 0, enMax: base.en || 0,
     ups, unknown, tok, dead: false, half: false, load: ups.reduce((a, u) => a + u.p, 0), lo: p.lo ?? null,
   };
@@ -983,21 +1039,29 @@ function parseXWS(raw) {
   let j; try { j = JSON.parse(raw); } catch (e) { try { j = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)); } catch (e2) { return { error: 'That is not valid JSON.' }; } }
   if (Array.isArray(j)) j = { pilots: j };
   if (j && !Array.isArray(j.pilots) && j.squad && Array.isArray(j.squad.pilots)) j = j.squad;
+  if (j && !Array.isArray(j.pilots)) for (const k of ['xws', 'list', 'data', 'squadron']) { const c = jsonFrom(j[k]); if (c && Array.isArray(c.pilots)) { j = c; break; } }
   if (!j || !Array.isArray(j.pilots)) return { error: 'No pilots found in that XWS data.' };
-  const I = idx(), ships = []; let skipped = 0;
-  for (const xp of j.pilots) {
-    const xs = canon(xp.ship), x = canon(xp.id);
+  const I = idx(), ships = [], miss = []; let skipped = 0;
+  for (let xp of j.pilots) {
+    if (typeof xp === 'string') xp = { id: xp };
+    const rawId = String(xp.id || xp.xws || xp.name || ''), base = canon(rawId.split('-')[0]);
+    if (!xp.id) xp = { ...xp, id: rawId };
+    const xs = canon(xp.ship && typeof xp.ship === 'object' ? (xp.ship.xws || xp.ship.name) : xp.ship);
+    let x = canon(xp.id);
+    if (xs && !I.p[xs + '|' + x] && !I.p['|' + x] && I.p[xs + '|' + base]) x = base;
+    else if (!xs && !I.p['|' + x] && I.p['|' + base]) x = base;
     let cands = (I.p[xs + '|' + x] || I.p[xs + '|' + x.replace(new RegExp(xs + '$'), '')] || I.p['|' + x] || []).filter(Boolean);
     if (!cands.length) { const ks = Object.keys(I.p).filter(k => k.startsWith(xs + '|') && (k.slice(xs.length + 1).startsWith(x) || x.startsWith(k.slice(xs.length + 1)))); cands = ks.flatMap(k => I.p[k]).filter(Boolean); }
     if (!cands.length) cands = Object.keys(D.pilots).filter(id => canon(D.pilots[id].n) === canon(xp.name || xp.id)).map(Number);
     const pid = cands.find(id => !/\(BoY\)/.test(D.pilots[id].n)) ?? cands[0];
-    if (pid == null) { skipped++; continue; }
+    if (pid == null) { skipped++; miss.push(rawId || '?'); continue; }
     const pf = canon(D.pilots[pid].f);
     const ids = [], unknown = [];
     for (const [type, list] of Object.entries(xp.upgrades || {})) {
-      for (const uxws of [].concat(list)) {
+      for (let uxws of [].concat(list)) {
+        if (uxws && typeof uxws === 'object') uxws = uxws.xws || uxws.id || uxws.name;
         const key = canon(uxws), tk = canon(type).replace('forcepower', 'force');
-        const c = I.u[key] || [];
+        const c = I.u[key] || I.u[canon(String(uxws).split('-')[0])] || [];
         const f = c.filter(id => canon(D.upgrades[id].s) === tk);
         const pool = f.length ? f : c;
         const okFac = pool.filter(id => { const uf = D.upgrades[id].f; return !uf || [].concat(uf).some(x2 => canon(x2) === pf); });
@@ -1007,14 +1071,62 @@ function parseXWS(raw) {
     }
     const sh = makeShip(pid, ids, unknown); if (sh) ships.push(sh);
   }
-  if (!ships.length) return { error: 'None of the pilots in that data could be matched.' };
+  if (!ships.length) return { error: 'None of the pilots in that data could be matched' + (miss.length ? ': ' + miss.slice(0, 6).join(', ') : '') + '. Send me this list and I will fix the import.' };
   const fac = canon(j.faction || D.pilots[ships[0].pid].f);
-  return { squad: { name: cleanName(j.name), faction: FACTIONS[fac] ? fac : 'none', points: j.points || 0, ships, source: 'XWS' }, skipped };
+  return { squad: { name: cleanName(j.name), faction: FACTIONS[fac] ? fac : 'none', points: j.points || 0, ships, source: 'XWS' }, skipped, miss };
+}
+function jsonFrom(v) {
+  if (!v) return null; if (typeof v === 'object') return v;
+  const t = String(v).trim();
+  for (const cand of [t, (() => { try { return decodeURIComponent(t); } catch (e) { return ''; } })(), (() => { try { return atob(t.replace(/-/g, '+').replace(/_/g, '/')); } catch (e) { return ''; } })(), (() => { try { return decodeURIComponent(escape(atob(t.replace(/-/g, '+').replace(/_/g, '/')))); } catch (e) { return ''; } })()]) {
+    if (!cand) continue;
+    try { let j = JSON.parse(cand); if (typeof j === 'string') j = JSON.parse(j); if (j && typeof j === 'object') return j; } catch (e) {}
+  }
+  return null;
+}
+function parseText(raw) {
+  const I = idx(), pByN = {}, uByN = {};
+  Object.entries(D.pilots).forEach(([id, p]) => (pByN[canon(p.n)] ||= []).push(+id));
+  Object.entries(D.upgrades).forEach(([id, u]) => (uByN[canon(u.n)] ||= []).push(+id));
+  const clean = t => t.replace(/\(\s*\d+\s*\)/g, '').replace(/\[[^\]]*\]/g, '').replace(/[•·*]+/g, '').trim();
+  const cur = []; const miss = [];
+  for (const line of raw.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    const indented = /^\s+|^[•·*\-–]/.test(line);
+    const parts = line.split(/\s*(?:[:,|]|\s\+\s)\s*/).map(clean).filter(Boolean);
+    parts.forEach((p, k) => {
+      const key = canon(p); if (!key) return;
+      const asPilot = pByN[key], asUp = uByN[key];
+      if (asPilot && ((!indented && k === 0) || (!asUp && !cur.length))) { cur.push({ pid: asPilot.find(id => !/\(BoY\)/.test(D.pilots[id].n)) ?? asPilot[0], ups: [] }); return; }
+      if (asUp && cur.length) { cur[cur.length - 1].ups.push({ key, ids: asUp }); return; }
+      if (asPilot) { cur.push({ pid: asPilot[0], ups: [] }); return; }
+      if (k > 0 || indented) miss.push(p);
+    });
+  }
+  if (!cur.length) return null;
+  const ships = [];
+  cur.forEach(c => {
+    const pf = canon(D.pilots[c.pid].f), ids = [];
+    c.ups.forEach(u => { const ok = u.ids.filter(id => { const uf = D.upgrades[id].f; return !uf || [].concat(uf).some(x2 => canon(x2) === pf); }); ids.push((ok.length ? ok : u.ids)[0]); });
+    const sh = makeShip(c.pid, ids); if (sh) ships.push(sh);
+  });
+  if (!ships.length) return null;
+  const fac = canon(D.pilots[ships[0].pid].f);
+  return { squad: { name: '', faction: FACTIONS[fac] ? fac : 'none', points: 0, ships, source: 'Text' }, skipped: 0, miss };
 }
 function parseSquad(raw) {
   raw = (raw || '').trim(); if (!raw) return null;
-  if (raw[0] === '{') return parseXWS(raw);
-  return parseYASB(raw) || { error: 'Could not read that. Paste a full YASB link (it contains d=v10Z…) or XWS JSON.' };
+  if (raw[0] === '"' || raw[0] === "'") { try { const u = JSON.parse(raw); if (typeof u === 'string') raw = u.trim(); } catch (e) {} }
+  if (/^https?:\/\//i.test(raw) && !/yasb/i.test(raw) && !/[?&#]d=v\d+Z/.test(raw)) {
+    let found = null; try { const u = new URL(raw); [...u.searchParams.values(), u.hash.slice(1), u.pathname.split('/').pop()].forEach(v => { if (!found && v && v.length > 20) { const j = jsonFrom(v); if (j && (j.pilots || (j.squad && j.squad.pilots))) found = j; } }); } catch (e) {}
+    if (found) return parseXWS(JSON.stringify(found));
+    return { error: 'That link can\'t be read here. In Launch Bay Next, use Export, then copy the XWS or list text and paste that instead.' };
+  }
+  if (raw.indexOf('{') !== -1 && (raw[0] === '{' || raw[0] === '[' || raw.indexOf('"pilots"') !== -1)) return parseXWS(raw);
+  const y = /v(\d+)Z([a-z])Z/.test(raw) || /[?&]d=v\d+Z/.test(raw) ? parseYASB(raw) : null;
+  if (y) return y;
+  const t = parseText(raw); if (t) return t;
+  return parseYASB(raw) || { error: 'Could not read that. Paste a YASB link, XWS JSON from YASB or Launch Bay Next, or a plain text list.' };
 }
 const squadCost = sq => sq.ships.reduce((a, s) => a + s.pts, 0);
 function exampleLink(faction) {
@@ -1107,7 +1219,7 @@ function renderRound() {
   }
   const scen = `<div class="scen"><div class="scen-row">
       <select class="sel" id="scn" data-scn aria-label="Scenario"><option value="">Choose scenario</option>${Object.entries(SCENARIOS).map(([k, v]) => `<option value="${k}" ${k === S.scenario ? 'selected' : ''}>${esc(v.n)}</option>`).join('')}</select>
-      <a class="link" href="${rulesUrl(S.scenario)}" target="_blank" rel="noopener">${sc ? 'Scenario Rules' : 'Scenario Rules'} ↗</a></div>
+      <button class="btn sm ghost" data-act="rules-open" data-d="scn">Scenario rules</button><button class="btn sm ghost" data-act="rules-open" data-d="obs">Obstacles</button></div>
       ${sc ? '' : '<button class="btn sm ghost spin-b" data-act="spin-open">Spin for scenario</button>'}
       ${sc ? `<details class="scen-d" ${scnOpen ? 'open' : ''}><summary>${esc(sc.setup)} · Scores from round 2</summary><p class="txt"><b>Objective.</b> ${esc(sc.obj)}</p><p class="txt"><b>Scoring.</b> ${esc(sc.score)}</p></details>` : ''}</div>`;
   const hint = last && sc && S.round >= 2 ? 'Score the scenario now. ' + sc.score : ph;
@@ -1126,17 +1238,24 @@ function renderGlance() {
   const n = S.settings.rounds, t = S.settings.target, sc = SCENARIOS[S.scenario], P = S.players, tot = [total(0), total(1)];
   const scores = [0, 1].map(i => {
     const diff = tot[i] - tot[1 - i];
-    return `<div class="g-score" data-i="${i}"><div class="g-name"><span>${esc(P[i].name)}</span>${P[i].init ? '<em>Initiative</em>' : ''}</div>
-      <div class="num g-num">${tot[i]}</div></div>`;
+    return `<div class="g-score" data-i="${i}"><button class="g-hit" data-act="g-player" data-p="${i}" aria-label="${esc(P[i].name)}: ${tot[i]} points. Open ships and scoring"><div class="g-name"><span>${esc(P[i].name)}</span>${P[i].init ? '<em>Initiative</em>' : ''}</div>
+      <div class="num g-num">${tot[i]}</div>${P[i].squad ? '<span class="g-hint">Tap for ships</span>' : ''}</button>
+      <div class="g-add"><button class="m" data-act="score" data-p="${i}" data-d="-1" aria-label="Remove 1 point">−1</button><button data-act="score" data-p="${i}" data-d="1">+1</button><button data-act="score" data-p="${i}" data-d="2">+2</button><button data-act="score" data-p="${i}" data-d="5">+5</button></div></div>`;
   }).join('');
   const res = S.result ? ` · <b>${S.result.winner < 0 ? 'Draw' : 'Victory: ' + esc(P[S.result.winner].name)}</b>` : '';
   const segs = Array.from({ length: n }, (_, i) => i + 1 < S.round ? '<i class="done"></i>' : i + 1 === S.round ? `<i><b style="width:${(S.phase + 1) / PHASES.length * 100}%"></b></i>` : '<i></i>').join('');
-  $('#glance-body').innerHTML = `
-    <div class="g-round"><div class="g-rl"><span class="label">Round</span><span class="g-scn">${sc ? esc(sc.n) : ''}</span><b>${S.round}<small> of ${n}</small></b></div>
+  const body = $('#glance-body'), keepTop = body.scrollTop;
+  const side = i => `<div class="g2-col" data-i="${i}"><div class="g2-h"><b>${esc(P[i].name)}</b><span class="num">${tot[i]}</span></div>${gRows(i)}</div>`;
+  body.innerHTML = `<div class="g-page">
+    <div class="g-round"><div class="g-rl"><span class="label">Round</span><span class="g-scn">${sc ? esc(sc.n) : ''}</span><b>${S.round}<small> of ${n}</small></b><button class="btn sm g-nr" data-act="g-nextround" aria-label="Go to the next round">Next round ›</button></div>
       <div class="g-rbar" role="progressbar" aria-label="Round progress" aria-valuemin="1" aria-valuemax="${n}" aria-valuenow="${S.round}">${segs}</div></div>
     <div class="g-clock"><div class="g-fill" id="g-fill"></div>
       <div class="g-face"><span class="num g-time" id="g-time">${fmt(remaining())}</span><span class="g-state" id="g-state"></span><button class="g-play" id="g-toggle" data-act="timer-toggle" aria-label="Start or pause timer"></button><div class="g-info">${esc(PHASES[S.phase][0])} phase${res}</div></div></div>
-    <div class="g-scores">${scores}</div>`;
+    <div class="g-scores">${scores}</div>
+    <button class="g-more" data-act="g-page" data-d="1">⌃ Swipe up for ships</button></div>
+    <div class="g-page g2"><div class="g2-top"><button class="btn sm ghost" data-act="g-page" data-d="0">⌄ Timer</button><span class="lbl">Round ${S.round} of ${n} · ${esc(PHASES[S.phase][0])}</span></div>
+    <div class="g2-cols">${side(0)}${side(1)}</div></div>`;
+  body.style.scrollBehavior = 'auto'; body.scrollTop = keepTop;
   renderTimerStatic(); tickUI();
 }
 function setView(v) {
@@ -1233,6 +1352,7 @@ function renderAll() {
   if ($('#dlg-end').open && !(document.activeElement && document.activeElement.id === 'end-notes')) renderEnd();
   if ($('#dlg-hist').open) renderHistory();
   if ($('#dlg-log').open) renderLog();
+  if ($('#dlg-gp').open) renderGP();
 }
 function renderLog() {
   const l = $('#log-list');
@@ -1290,7 +1410,7 @@ function renderImport() {
   if (r.error) { out.innerHTML = `<div class="msg err">${esc(r.error)}</div>`; return; }
   impParsed = r.squad; go.disabled = false;
   const sq = r.squad, F = FACTIONS[sq.faction] || FACTIONS.none;
-  out.innerHTML = `<div class="msg ok">Found ${sq.ships.length} ship${sq.ships.length > 1 ? 's' : ''} · ${F.n} · ${squadCost(sq)}${sq.points ? ' of ' + sq.points : ''} squad points${r.skipped ? ` · ${r.skipped} pilot(s) skipped` : ''}</div>
+  out.innerHTML = `<div class="msg ok">Found ${sq.ships.length} ship${sq.ships.length > 1 ? 's' : ''} · ${F.n} · ${squadCost(sq)}${sq.points ? ' of ' + sq.points : ''} squad points${r.skipped ? ` · ${r.skipped} pilot(s) skipped` : ''}</div>${r.miss && r.miss.length ? `<div class="msg err">Not recognised: ${esc(r.miss.slice(0, 8).join(', '))}</div>` : ''}${sq.ships.some(x => x.unknown && x.unknown.length) ? `<div class="msg err">Upgrades not found: ${esc([].concat(...sq.ships.map(x => x.unknown || [])).slice(0, 8).join(', '))}</div>` : ''}
     <div class="preview">${sq.ships.map(s => `<div class="pv"><span>${esc(s.n)}<small>${esc(s.ship)}${s.ups.length ? ' · ' + esc(s.ups.map(u => u.n).join(', ')) : ''}${s.lo != null && s.ups.length ? ' · Loadout ' + s.load + '/' + s.lo : ''}</small></span><b class="num">${s.pts}</b></div>`).join('')}</div>`;
   go.textContent = 'Load into ' + S.players[impTarget].name;
 }
@@ -1372,7 +1492,7 @@ function hMatches() {
     return `<article class="match mrel"><div class="edl-pos"><button class="ibtn sm" data-act="ml-edit" data-d="${m.id}" aria-label="Edit match">${PEN}</button></div><div class="fmt-pos">${fmtSel(m.mode, `data-fmt="${m.id}"`)}</div><button class="m-head" data-act="h-open" data-d="${m.id}" aria-expanded="${open}">
       <div class="m-meta padr padl"><span>${dateStr(m.t)}</span><span>${sc ? esc(sc.n) : 'No scenario'}</span><span>Rounds: ${m.round}</span>${m.sample ? '<span class="chip">Sample</span>' : ''}<span>${m.winner < 0 ? 'Draw' : tRes(m) === 'W' ? '<span class="cw">Win</span>' : '<span class="cl">Loss</span>'}</span></div>
       <div class="m-score">${side(0, false)}<span class="sc num"><span class="s0">${m.p[0].score}</span><span class="dash"> – </span><span class="s1">${m.p[1].score}</span></span>${showP2() ? side(1, true) : ''}</div></button>
-      ${open ? `<div class="m-body">${[0, 1].map(i => `<div><div class="rowh"><button class="ibtn sm" data-act="m-edit" data-d="${m.id}|${i}" aria-label="Edit ${esc(m.p[i].name)}'s name">${PEN}</button><span class="label">${esc(m.p[i].name)} · ${fCol(m.p[i].faction)} · scored ${m.p[i].score} (mission ${m.p[i].manual}, ships ${m.p[i].ships})</span></div>${HV.me === m.id + '|' + i ? `<div class="rowh pad wrap"><input class="name-in box" id="me-name" value="${esc(m.p[i].name)}" maxlength="24" aria-label="Player name" autocomplete="off"><button class="btn sm primary" data-act="m-save" data-d="${m.id}|${i}">Save</button><button class="btn sm" data-act="m-edit" data-d="${m.id}|${i}">Cancel</button></div>` : ''}${squadBlock(m.p[i].squad)}</div>`).join('')}
+      ${open ? `<div class="m-body">${[0, 1].map(i => `<div><span class="label">${esc(m.p[i].name)} · ${fCol(m.p[i].faction)} · scored ${m.p[i].score} (mission ${m.p[i].manual}, ships ${m.p[i].ships})</span>${squadBlock(m.p[i].squad)}</div>`).join('')}
         <p class="txt">${m.reason === 'target' ? 'Won on reaching the target score' : m.reason === 'elimination' ? 'Ended when one side had no ships left' : m.reason === 'rounds' ? 'Went the full number of rounds' : 'Ended manually'} · round ${m.round} · ${Math.round(m.usedMs / 60000)} minutes played</p>
         ${m.notes ? `<p class="txt"><b>Notes.</b> ${esc(m.notes)}</p>` : ''}<div class="s-actions"><button class="btn sm danger" data-act="h-del" data-d="${m.id}">Delete match</button></div></div>` : ''}</article>`;
   }).join('')}</div>` : emptyHist('No matches for those filters yet.'));
@@ -1636,6 +1756,50 @@ function confirmTap(btn, label, fn) {
 }
 const shipOf = d => S.players[+d.p].squad.ships[+d.s];
 /* ---------- update the lists on a saved match ---------- */
+const OBST = [
+  { n: 'Asteroid', c: '#c4a77d', move: ['Suffer <b>1 damage</b> (a hit).', 'Then roll <b>1 attack die</b>. On a <b>hit or critical hit</b> result, suffer <b>1 more damage</b>.'], r0: 'You cannot perform attacks.' },
+  { n: 'Debris cloud', c: '#8a95a8', move: ['Gain <b class="tk-r">1 stress token</b>.', 'Then roll <b>1 attack die</b>. <b>Hit:</b> suffer 1 damage. <b>Critical hit:</b> suffer 1 critical damage.'], r0: 'You cannot perform attacks.' },
+  { n: 'Gas cloud', c: '#6bd6a0', move: ['Break <b>all locks</b> you have and all locks on you.', 'Gain <b class="tk-p">1 strain token</b>.', 'Then roll <b>1 attack die</b>. <b>Hit:</b> gain 1 ion token. <b>Critical hit:</b> gain 3 ion tokens.'], r0: 'You cannot acquire locks, cannot be locked, and cannot perform attacks.' },
+];
+let RV = { tab: 'obs', scn: 'assault' };
+function rulesRender() {
+  const seg = `<div class="seg" role="group"><button data-act="rules-tab" data-d="scn" aria-pressed="${RV.tab === 'scn'}">Scenario</button><button data-act="rules-tab" data-d="obs" aria-pressed="${RV.tab === 'obs'}">Obstacles</button></div>`;
+  let body = '';
+  if (RV.tab === 'obs') {
+    body = OBST.map(o => `<section class="rl-sec"><h4><i style="background:${o.c}"></i>${o.n}</h4><span class="k">Move through or overlap it</span><ul>${o.move.map(m => `<li>${m}</li>`).join('')}</ul><span class="k">At range 0 of it</span><p>${o.r0}</p></section>`).join('')
+      + `<section class="rl-sec"><h4>All obstacles</h4><ul>
+        <li>If you <b>end your maneuver overlapping</b> an obstacle, you <b>skip your Perform Action step</b>.</li>
+        <li>An attack <b>obstructed</b> by an obstacle gives the defender <b>1 additional defense die</b>.</li>
+        <li>Overlapping several obstacles: resolve each one, starting with the one closest to where you began the maneuver.</li>
+        <li>Already at range 0 of an obstacle before moving? You only suffer its effect again if you overlap it again.</li>
+        <li>Obstacles are placed during the Place Obstacles step of setup.</li></ul></section>
+      <p class="txt">From the X-Wing Rules Reference. Cards can add exceptions.</p>`;
+  } else {
+    const k = SCENARIOS[RV.scn] ? RV.scn : 'assault', sc = SCENARIOS[k];
+    const chips = `<div class="chipset">${Object.entries(SCENARIOS).map(([kk, v]) => `<button class="btn sm" data-act="rules-scn" data-d="${kk}" aria-pressed="${kk === k}">${esc(v.n.split(' ')[0])}</button>`).join('')}</div>`;
+    body = chips + `<section class="rl-sec"><h4>${esc(sc.n)}</h4><span class="k">Setup</span><p>${esc(sc.setup)}</p><span class="k">Objective</span><p>${esc(sc.obj)}</p><span class="k">Scoring</span><p>${esc(sc.score)}</p><span class="k">When</span><p>Scenario points are scored at the end of each round from round 2 onwards.</p></section>
+      <a class="link" href="${rulesUrl(k)}" target="_blank" rel="noopener">Full scenario PDF ↗</a>`;
+  }
+  $('#rl-h').textContent = RV.tab === 'obs' ? 'Obstacles' : 'Scenario rules';
+  $('#rl-body').innerHTML = seg + body;
+}
+let GPI = 0;
+const gMini = (pi, si, k, now, max, icon) => `<div class="gm"><button data-act="hp" data-p="${pi}" data-s="${si}" data-k="${k}" data-d="-1" aria-label="Lower ${k === 'sh' ? 'shields' : 'hull'}" ${now <= 0 ? 'disabled' : ''}>−</button><span class="gv">${now}<i class="pi ${icon}"></i></span><button data-act="hp" data-p="${pi}" data-s="${si}" data-k="${k}" data-d="1" aria-label="Raise ${k === 'sh' ? 'shields' : 'hull'}" ${now >= max ? 'disabled' : ''}>+</button></div>`;
+function gRows(pi) {
+  const sq = S.players[pi].squad;
+  if (!sq || !sq.ships.length) return '<p class="txt">No list loaded for this player.</p>';
+  return sq.ships.map((s, si) => {
+    const st = shipState(s), w = shipWorth(s);
+    return `<div class="gs" data-state="${st}"><div class="gs-n"><b>${esc(s.n)}</b><small class="${st === 'dead' ? 'st-dead' : st === 'half' ? 'st-half' : ''}">${st === 'dead' ? 'Destroyed · +' + w : st === 'half' ? 'Half health · +' + w : esc(s.ship)}</small></div>
+      <div class="gs-c">${gMini(pi, si, 'hull', s.hull, s.hullMax, 'hu')}${s.shMax > 0 || s.sh > 0 ? gMini(pi, si, 'sh', s.sh, s.shMax, 'sh') : ''}</div></div>`;
+  }).join('');
+}
+function renderGP() {
+  const i = GPI, P = S.players[i];
+  $('#gp-h').textContent = P.name;
+  $('#gp-body').innerHTML = `<div class="gp-top" data-i="${i}"><span class="num">${total(i)}</span><div class="gp-add"><button data-act="score" data-p="${i}" data-d="-1" aria-label="Remove 1 point">−1</button><button data-act="score" data-p="${i}" data-d="1">+1</button><button data-act="score" data-p="${i}" data-d="2">+2</button><button data-act="score" data-p="${i}" data-d="5">+5</button></div></div>
+    <p class="txt">Tap − on hull or shields when a ship is hit. Half health and destroyed points are added for the other player automatically.</p><div class="gp-list">${gRows(i)}</div>`;
+}
 let MLid = null, MLtxt = ['', ''];
 function mlParse(i) { const raw = MLtxt[i].trim(); if (!raw) return null; return parseSquad(raw); }
 function mergeKeep(old, neu) {
@@ -1653,8 +1817,8 @@ function mlRender() {
   const ds = new Date(m.t - new Date(m.t).getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   $('#ml-body').innerHTML = `<label class="field" for="ml-date"><span>Date</span><input class="name-in box" type="date" id="ml-date" value="${ds}"></label>
     <label class="field" for="ml-scn"><span>Scenario</span><select class="sel" id="ml-scn"><option value="">No scenario</option>${Object.entries(SCENARIOS).map(([k, v]) => `<option value="${k}" ${k === m.scenario ? 'selected' : ''}>${esc(v.n)}</option>`).join('')}</select></label>
-    <p class="ml-note">To update the lists, paste a new YASB link, Launch Bay Next link or XWS for either player. Ships that were destroyed or reached half health keep that status. Leave blank to keep a list as it is.</p>`
-    + [0, 1].map(i => `<label class="field" for="ml-t${i}"><span>${esc(m.p[i].name)} · ${esc(fName(m.p[i].faction))}${m.p[i].squad ? ' · ' + m.p[i].squad.ships.length + ' ships' : ' · no list'}</span><textarea id="ml-t${i}" data-ml="${i}" placeholder="Leave blank to keep this list as it is" spellcheck="false" autocomplete="off"></textarea></label><div class="ml-out" id="ml-o${i}"></div>`).join('')
+    <p class="ml-note">To update the lists, paste a new YASB link or XWS for either player. Ships that were destroyed or reached half health keep that status. Leave blank to keep a list as it is.</p>`
+    + [0, 1].map(i => `<label class="field" for="ml-n${i}"><span>Player ${i + 1} name</span><input class="name-in box" id="ml-n${i}" value="${esc(m.p[i].name)}" maxlength="24" autocomplete="off"></label><label class="field" for="ml-t${i}"><span>${esc(fName(m.p[i].faction))}${m.p[i].squad ? ' · ' + m.p[i].squad.ships.length + ' ships' : ' · no list'}. Paste a new list to update it</span><textarea id="ml-t${i}" data-ml="${i}" placeholder="Leave blank to keep this list as it is" spellcheck="false" autocomplete="off"></textarea></label><div class="ml-out" id="ml-o${i}"></div>`).join('')
     + `<button class="btn primary" id="ml-go" data-act="ml-save">Save changes</button>`;
   MLtxt = ['', ''];
 }
@@ -1675,6 +1839,7 @@ function mlSave() {
   const dv = $('#ml-date').value, ds0 = new Date(m.t - new Date(m.t).getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   if (/^\d{4}-\d{2}-\d{2}$/.test(dv) && dv !== ds0) m.t = new Date(dv + 'T12:00:00').getTime();
   m.scenario = $('#ml-scn').value;
+  [0, 1].forEach(i => { m.p[i].name = ($('#ml-n' + i).value.trim().slice(0, 24)) || 'Player ' + (i + 1); });
   [0, 1].forEach(i => {
     const r = mlParse(i); if (!r || r.error) return;
     const q = mergeKeep(m.p[i].squad, r.squad);
@@ -1710,6 +1875,12 @@ function spinStart() {
 }
 const A = {
   'spin-open'() { $('#dlg-spin').showModal(); spinStart(); },
+  'rules-open'(d) { RV.tab = d.d; RV.set = false; if (d.d === 'scn' && S.scenario) RV.scn = S.scenario; rulesRender(); $('#dlg-rules').showModal(); },
+  'rules-tab'(d) { RV.tab = d.d; if (d.d === 'scn' && S.scenario && !RV.set) RV.scn = S.scenario; rulesRender(); },
+  'rules-scn'(d) { RV.scn = d.d; RV.set = true; rulesRender(); },
+  'g-nextround'() { S.phase = PHASES.length - 1; A.next(); },
+  'g-page'(d) { const b = $('#glance-body'); b.scrollTo({ top: +d.d ? b.clientHeight : 0, behavior: 'smooth' }); },
+  'g-player'(d) { GPI = +d.p; renderGP(); $('#dlg-gp').showModal(); },
   'ml-edit'(d) { MLid = d.d; mlRender(); $('#dlg-ml').showModal(); },
   'ml-save'() { mlSave(); },
   open(d) { const dl = $('#' + d.d); if (d.d === 'dlg-set') renderSettings(); if (d.d === 'dlg-end') renderEnd(); if (d.d === 'dlg-log') renderLog(); if (d.d === 'dlg-hist') renderHistory(); dl.showModal(); },
