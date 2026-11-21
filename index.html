@@ -1347,7 +1347,7 @@ function renderAll() {
   document.documentElement.classList.toggle('swap', !!S.settings.swap);
   renderRound(); renderPlayers(); renderGlance(); renderTimerStatic(); tickUI();
   $('#undo').disabled = !undoStack.length;
-  $('#foot').innerHTML = `<a class="link" href="https://etsy.com/shop/OuterBrimTokens" target="_blank" rel="noopener">Etsy Shop ↗</a><br>Card data from YASB ${esc(String(D.v).replace(/^(\d+).*/, '$1'))}, built ${esc(D.built || '')}.<br>Pilot and upgrade points and information are sourced from YASB`;
+  $('#foot').innerHTML = `<a class="link" href="https://outerbrimtokens.etsy.com" target="_blank" rel="noopener">Etsy Shop ↗</a><br>Card data from YASB ${esc(String(D.v).replace(/^(\d+).*/, '$1'))}, built ${esc(D.built || '')}.<br>Pilot and upgrade points and information are sourced from YASB`;
   if ($('#dlg-set').open && !NOSET) renderSettings();
   if ($('#dlg-end').open && !(document.activeElement && document.activeElement.id === 'end-notes')) renderEnd();
   if ($('#dlg-hist').open) renderHistory();
