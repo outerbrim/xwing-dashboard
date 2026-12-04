@@ -871,7 +871,7 @@ const showP2 = () => !!S.settings.p2stats;
 function listPl(l) { if (l.pl != null) return l.pl; let u0 = false, u1 = false; H.matches.forEach(m => m.p.forEach((p, i) => { if (p.squad && p.squad.sig === l.sig) { if (i === 0) u0 = true; else u1 = true; } })); return u1 && !u0 ? 1 : 0; }
 function recordOf(sig) {
   const r = { w: 0, l: 0, d: 0 };
-  H.matches.forEach(m => m.p.forEach((p, i) => { if (i === 1 && !showP2()) return; if (p.squad && p.squad.sig === sig) { if (m.winner === i) r.w++; else if (m.winner === -1) r.d++; else r.l++; } }));
+  H.matches.forEach(m => m.p.forEach((p, i) => { if (m.other || (i === 1 && !showP2())) return; if (p.squad && p.squad.sig === sig) { if (m.winner === i) r.w++; else if (m.winner === -1) r.d++; else r.l++; } }));
   return r;
 }
 const alive = sq => sq.ships.filter(s => shipState(s) !== 'dead').length;
@@ -893,11 +893,11 @@ function saveMatch() {
   const r = S.result, P = S.players;
   const rec = {
     id: uid(), t: Date.now(), scenario: S.scenario, round: S.round, usedMs: Math.max(0, S.timer.total - remaining()), target: S.settings.target,
-    winner: r.winner, reason: r.reason, me: S.settings.me, mode: S.format || undefined, notes: (r.notes || '').trim(),
+    winner: r.winner, reason: r.reason, me: S.settings.me, other: r.other ? true : undefined, mode: S.format || undefined, notes: (r.notes || '').trim(),
     p: P.map((p, i) => ({ name: p.name, faction: p.faction, score: total(i), manual: p.manual, ships: fromShips(i), squad: snapSquad(p.squad) })),
   };
   H.matches.unshift(rec);
-  rec.p.forEach((p, i) => { if (p.squad) addList(p.squad, i); });
+  if (!rec.other) rec.p.forEach((p, i) => { if (p.squad) addList(p.squad, i); });
   saveH(); return rec;
 }
 
@@ -1369,6 +1369,7 @@ function renderEnd() {
     <div class="field"><span class="label">I played as</span><div class="seg" role="group">${[[0, esc(P[0].name)], [1, esc(P[1].name)], [-1, 'Neither']].map(([v, l]) => `<button data-act="res-me" data-d="${v}" aria-pressed="${me === v}">${l}</button>`).join('')}</div></div>
     <label class="field" for="end-notes"><span class="label">Notes</span><input type="text" id="end-notes" class="txt-in" maxlength="140" placeholder="Optional, for example what decided the game" value="${esc(r.notes || '')}" autocomplete="off"></label>
     <div class="setrow"><div>Save to history<small>Keeps both lists, the result and the scenario for the stats.</small></div><button class="switch" role="switch" data-act="res-save" aria-checked="${r.save !== false}" aria-label="Save to history"></button></div>
+    <div class="setrow"><div>I'm just scoring<small>Neither player is me, so keep this game out of my stats, lists and records.</small></div><button class="switch" role="switch" data-act="res-other" aria-checked="${!!r.other}" aria-label="Scoring someone else's game"></button></div>
     <div class="chipset"><button class="btn primary" data-act="new-game" data-d="keep">Finish, keep squads</button><button class="btn" data-act="new-game" data-d="clear">Finish, clear squads</button><button class="btn ghost" data-act="keep-playing">Keep playing</button></div>`;
 }
 function renderSettings() {
@@ -1417,7 +1418,7 @@ function renderImport() {
 let impTarget = 0, impParsed = null, impSel = null, impSelId = '';
 
 /* ---------- history screens ---------- */
-const HV = { nem: null, nf: 'all', me: null, openList: null, te: null, tf: 'all', le: null, pl: [true, true], tab: 'matches', fac: 'all', fmt: 'all', mf: 'all', who: 0, drill: {}, upSlot: '' };
+const HV = { own: 'all', nem: null, nf: 'all', me: null, openList: null, te: null, tf: 'all', le: null, pl: [true, true], tab: 'matches', fac: 'all', fmt: 'all', mf: 'all', who: 0, drill: {}, upSlot: '' };
 function loadSample() {
   const smp = window.XW_SAMPLE; if (!smp) return null; let m = 0, l = 0;
   smp.matches.forEach(x => { if (!H.matches.some(y => y.id === x.id)) { H.matches.push(JSON.parse(JSON.stringify(x))); m++; } });
@@ -1453,10 +1454,10 @@ const CHEV = '<svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
 const PLACES = ['Top 32', 'Top 16', 'Top 8', 'Top 4', 'Top 2', 'Winner'];
 const tMatch = id => H.matches.find(m => m.id === id);
 const tRes = m => { const me = m.me >= 0 ? m.me : 0; return m.winner < 0 ? 'D' : m.winner === me ? 'W' : 'L'; };
-function tRec(t) { const r = { w: 0, l: 0, d: 0, ms: (t.matches || []).map(tMatch).filter(Boolean) }; r.ms.forEach(m => { const x = tRes(m); if (x === 'W') r.w++; else if (x === 'L') r.l++; else r.d++; }); return r; }
+function tRec(t) { const r = { w: 0, l: 0, d: 0, ms: (t.matches || []).map(tMatch).filter(Boolean) }; r.ms.forEach(m => { if (m.other) return; const x = tRes(m); if (x === 'W') r.w++; else if (x === 'L') r.l++; else r.d++; }); return r; }
 function tLine(m) {
   const x = tRes(m), k = 'tm_' + m.id, open = HOPEN.has(k);
-  return `<div class="tmrow"><button class="ln tl" data-act="h-open" data-d="${k}" aria-expanded="${open}"><span><span class="tl1"><span>${esc(m.p[0].name)}</span><b><span class="s0">${m.p[0].score}</span> – <span class="s1">${m.p[1].score}</span></b><span>${esc(m.p[1].name)}</span></span><small>${fCol(m.p[0].faction)} vs ${fCol(m.p[1].faction)} · ${SCENARIOS[m.scenario] ? esc(SCENARIOS[m.scenario].n) : 'No scenario'} · ${x === 'W' ? '<span class="cw">Win</span>' : x === 'L' ? '<span class="cl">Loss</span>' : 'Draw'}</small></span></button>${open ? `<div class="rowh"><button class="ibtn sm" data-act="ml-edit" data-d="${m.id}" aria-label="Edit match">${PEN}</button><span class="label">${dateStr(m.t)} · Edit match</span></div>` + [0, 1].map(i => `<div class="tsq"><span class="label">${esc(m.p[i].name)} · ${fCol(m.p[i].faction)}</span>${squadBlock(m.p[i].squad)}</div>`).join('') : ''}</div>`;
+  return `<div class="tmrow"><button class="ln tl" data-act="h-open" data-d="${k}" aria-expanded="${open}"><span><span class="tl1"><span>${esc(m.p[0].name)}</span><b><span class="s0">${m.p[0].score}</span> – <span class="s1">${m.p[1].score}</span></b><span>${esc(m.p[1].name)}</span></span><small>${fCol(m.p[0].faction)} vs ${fCol(m.p[1].faction)} · ${SCENARIOS[m.scenario] ? esc(SCENARIOS[m.scenario].n) : 'No scenario'} · ${m.other ? (m.winner < 0 ? 'Draw' : esc(m.p[m.winner].name) + ' won') : x === 'W' ? '<span class="cw">Win</span>' : x === 'L' ? '<span class="cl">Loss</span>' : 'Draw'}</small></span></button>${open ? `<div class="rowh"><button class="ibtn sm" data-act="ml-edit" data-d="${m.id}" aria-label="Edit match">${PEN}</button><span class="label">${dateStr(m.t)} · Edit match</span></div>` + [0, 1].map(i => `<div class="tsq"><span class="label">${esc(m.p[i].name)} · ${fCol(m.p[i].faction)}</span>${squadBlock(m.p[i].squad)}</div>`).join('') : ''}</div>`;
 }
 function tForm(t) {
   const taken = new Set(H.tourn.filter(x => x.id !== t.id).flatMap(x => x.matches || [])), sel = new Set(t.matches || []);
@@ -1486,11 +1487,12 @@ const fmtChips = key => `<div class="chipset"><span class="label">Format</span>$
 function hMatches() {
   const showP2 = () => true;
   if (!H.matches.length) return emptyHist('No matches saved yet. When a game ends, leave "Save to history" on and choose Finish.');
-  const ms = H.matches.filter(m => (HV.fac === 'all' || m.p.some(p => p.faction === HV.fac)) && (HV.mf === 'all' || m.mode === HV.mf));
-  return facChips(true) + fmtChips('mf') + (ms.length ? `<div class="list-stack">${ms.map(m => {
+  const ms = H.matches.filter(m => (HV.fac === 'all' || m.p.some(p => p.faction === HV.fac)) && (HV.mf === 'all' || m.mode === HV.mf) && (HV.own === 'all' || (HV.own === 'other') === !!m.other));
+  const ownChips = H.matches.some(m => m.other) ? `<div class="chipset"><span class="label">Games</span>${[['all', 'All'], ['mine', 'My games'], ['other', 'Scored for others']].map(([k, t]) => `<button class="btn sm" data-act="h-own" data-d="${k}" aria-pressed="${HV.own === k}">${t}</button>`).join('')}</div>` : '';
+  return facChips(true) + fmtChips('mf') + ownChips + (ms.length ? `<div class="list-stack">${ms.map(m => {
     const open = HOPEN.has(m.id), sc = SCENARIOS[m.scenario], side = (i, r) => `<div class="side s${i} ${r ? 'r' : ''} ${m.winner === i ? 'won' : ''}"><span class="nm"><i></i>${esc(m.p[i].name)}</span><small>${fCol(m.p[i].faction)}</small></div>`;
     return `<article class="match mrel"><div class="edl-pos"><button class="ibtn sm" data-act="ml-edit" data-d="${m.id}" aria-label="Edit match">${PEN}</button></div><div class="fmt-pos">${fmtSel(m.mode, `data-fmt="${m.id}"`)}</div><button class="m-head" data-act="h-open" data-d="${m.id}" aria-expanded="${open}">
-      <div class="m-meta padr padl"><span>${dateStr(m.t)}</span><span>${sc ? esc(sc.n) : 'No scenario'}</span><span>Rounds: ${m.round}</span>${m.sample ? '<span class="chip">Sample</span>' : ''}<span>${m.winner < 0 ? 'Draw' : tRes(m) === 'W' ? '<span class="cw">Win</span>' : '<span class="cl">Loss</span>'}</span></div>
+      <div class="m-meta padr padl"><span>${dateStr(m.t)}</span><span>${sc ? esc(sc.n) : 'No scenario'}</span><span>Rounds: ${m.round}</span>${m.sample ? '<span class="chip">Sample</span>' : ''}${m.other ? '<span class="chip">Scored for others</span>' : ''}<span>${m.winner < 0 ? 'Draw' : m.other ? esc(m.p[m.winner].name) + ' won' : tRes(m) === 'W' ? '<span class="cw">Win</span>' : '<span class="cl">Loss</span>'}</span></div>
       <div class="m-score">${side(0, false)}<span class="sc num"><span class="s0">${m.p[0].score}</span><span class="dash"> – </span><span class="s1">${m.p[1].score}</span></span>${showP2() ? side(1, true) : ''}</div></button>
       ${open ? `<div class="m-body">${[0, 1].map(i => `<div><span class="label">${esc(m.p[i].name)} · ${fCol(m.p[i].faction)} · scored ${m.p[i].score} (mission ${m.p[i].manual}, ships ${m.p[i].ships})</span>${squadBlock(m.p[i].squad)}</div>`).join('')}
         <p class="txt">${m.reason === 'target' ? 'Won on reaching the target score' : m.reason === 'elimination' ? 'Ended when one side had no ships left' : m.reason === 'rounds' ? 'Went the full number of rounds' : 'Ended manually'} · round ${m.round} · ${Math.round(m.usedMs / 60000)} minutes played</p>
@@ -1502,10 +1504,11 @@ function listHead(l, r) {
   const inner = `${CHEV}<span class="tx">${ed ? `<input class="name-in box inl" data-lname="${l.id}" value="${esc(l.name)}" maxlength="40" aria-label="List name" autocomplete="off">` : `<span class="nm">${esc(l.name)}</span>`}<span class="sub"><span>${l.points} pts</span><span>${l.ships.length} ship${l.ships.length > 1 ? 's' : ''}</span><span>Record ${recHtml(r.w, r.l, r.d)}</span><span>${dateStr(l.saved)}</span>${l.sample ? '<span class="chip">Sample</span>' : ''}</span></span>`;
   return `<div class="m-head rowh">${ed ? `<div class="m-tog">${inner}</div>` : `<button class="m-tog" data-act="h-open" data-d="${l.id}" aria-expanded="${HOPEN.has(l.id)}">${inner}</button>`}<button class="${ed ? 'btn sm primary' : 'ibtn'}" data-act="l-edit" data-d="${l.id}" aria-label="${ed ? 'Done editing' : 'Edit list name'}">${ed ? 'Done' : PEN}</button></div>`;
 }
-const listOk = l => showP2() ? !!HV.pl[listPl(l)] : listPl(l) !== 1;
+const otherOnly = l => { let o = false, n = false; H.matches.forEach(m => m.p.forEach(p => { if (p.squad && p.squad.sig === l.sig) { if (m.other) o = true; else n = true; } })); return o && !n; };
+const listOk = l => !otherOnly(l) && (showP2() ? !!HV.pl[listPl(l)] : listPl(l) !== 1);
 const plChips = () => showP2() ? `<div class="chipset">${[['Your lists', 0], ['Opponent lists', 1]].map(([t, i]) => `<button class="btn sm" data-act="h-pl" data-d="${i}" aria-pressed="${HV.pl[i]}">${t}</button>`).join('')}</div>` : '';
 function hLists() {
-  if (!H.lists.filter(l => showP2() || listPl(l) !== 1).length) return emptyHist('No saved lists yet. Lists are saved automatically when you finish a match, or tap Save list on a squad.');
+  if (!H.lists.filter(l => !otherOnly(l) && (showP2() || listPl(l) !== 1)).length) return emptyHist('No saved lists yet. Lists are saved automatically when you finish a match, or tap Save list on a squad.');
   const rows = H.lists.filter(l => (HV.fac === 'all' || l.faction === HV.fac) && listOk(l)), P = S.players;
   const by = {}; rows.forEach(l => (by[l.faction] ||= []).push(l));
   const order = Object.keys(FACTIONS).filter(f => by[f]);
@@ -1521,7 +1524,7 @@ function hLists() {
 function entries() {
   const out = [], d = HV.drill;
   H.matches.forEach(m => m.p.forEach((p, i) => {
-    if (!p.squad || (i === 1 && !S.settings.p2stats)) return;
+    if (m.other || !p.squad || (i === 1 && !S.settings.p2stats)) return;
     const e = { m, i, f: p.faction, opp: m.p[1 - i].faction, res: m.winner === i ? 'w' : m.winner === -1 ? 'd' : 'l', score: p.score, squad: p.squad };
     if (HV.fac !== 'all' && e.f !== HV.fac) return;
     if (showP2() && HV.who !== i) return;
@@ -1602,7 +1605,7 @@ function hNemesis() {
   const open = !HFOLD.has('nemesis');
   const head = `<div class="sec-h"><button class="sec-t" data-act="h-fold" data-d="nemesis" aria-expanded="${open}"><svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg><h4>Nemesis</h4></button></div>`;
   if (!open) return head;
-  const pool = H.matches.filter(m => m.p[1] && (HV.nf === 'all' || m.mode === HV.nf));
+  const pool = H.matches.filter(m => !m.other && m.p[1] && (HV.nf === 'all' || m.mode === HV.nf));
   const names = new Map();
   pool.forEach(m => { const k = normN(m.p[1].name); if (!k) return; let r = names.get(k); if (!r) { r = { k, label: m.p[1].name.trim(), n: 0 }; names.set(k, r); } r.n++; });
   const list = [...names.values()].sort((a, b) => b.n - a.n || a.label.localeCompare(b.label));
@@ -1624,7 +1627,7 @@ function hNemesis() {
   return head + ctl + sum + `<div class="nem-h">By scenario</div><div class="list-stack">${scn}</div><div class="nem-h">By faction matchup (you vs them)</div><div class="list-stack">${fac}</div>`;
 }
 function hInsights() {
-  if (!H.matches.some(m => m.p.some(p => p.squad))) return (H.matches.length && (!showP2() || HV.who === 0) ? hNemesis() : '') + emptyHist('Stats appear once you have saved matches with lists loaded.');
+  if (!H.matches.some(m => !m.other && m.p.some(p => p.squad))) return (H.matches.some(m => !m.other) && (!showP2() || HV.who === 0) ? hNemesis() : '') + emptyHist('Stats appear once you have saved matches with lists loaded.');
   const d = HV.drill;
   const es = entries();
   const chips = Object.entries(d).filter(([, v]) => v != null).map(([k, v]) => {
@@ -1817,6 +1820,7 @@ function mlRender() {
   const ds = new Date(m.t - new Date(m.t).getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   $('#ml-body').innerHTML = `<label class="field" for="ml-date"><span>Date</span><input class="name-in box" type="date" id="ml-date" value="${ds}"></label>
     <label class="field" for="ml-scn"><span>Scenario</span><select class="sel" id="ml-scn"><option value="">No scenario</option>${Object.entries(SCENARIOS).map(([k, v]) => `<option value="${k}" ${k === m.scenario ? 'selected' : ''}>${esc(v.n)}</option>`).join('')}</select></label>
+    <label class="field" for="ml-own"><span>Whose game was it?</span><select class="sel" id="ml-own"><option value="">My game (Player 1 is me)</option><option value="1" ${m.other ? 'selected' : ''}>Scored for others (leave out of my stats)</option></select></label>
     <p class="ml-note">To update the lists, paste a new YASB link or XWS for either player. Ships that were destroyed or reached half health keep that status. Leave blank to keep a list as it is.</p>`
     + [0, 1].map(i => `<label class="field" for="ml-n${i}"><span>Player ${i + 1} name</span><input class="name-in box" id="ml-n${i}" value="${esc(m.p[i].name)}" maxlength="24" autocomplete="off"></label><label class="field" for="ml-t${i}"><span>${esc(fName(m.p[i].faction))}${m.p[i].squad ? ' · ' + m.p[i].squad.ships.length + ' ships' : ' · no list'}. Paste a new list to update it</span><textarea id="ml-t${i}" data-ml="${i}" placeholder="Leave blank to keep this list as it is" spellcheck="false" autocomplete="off"></textarea></label><div class="ml-out" id="ml-o${i}"></div>`).join('')
     + `<button class="btn primary" id="ml-go" data-act="ml-save">Save changes</button>`;
@@ -1839,6 +1843,7 @@ function mlSave() {
   const dv = $('#ml-date').value, ds0 = new Date(m.t - new Date(m.t).getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   if (/^\d{4}-\d{2}-\d{2}$/.test(dv) && dv !== ds0) m.t = new Date(dv + 'T12:00:00').getTime();
   m.scenario = $('#ml-scn').value;
+  if ($('#ml-own').value) m.other = true; else delete m.other;
   [0, 1].forEach(i => { m.p[i].name = ($('#ml-n' + i).value.trim().slice(0, 24)) || 'Player ' + (i + 1); });
   [0, 1].forEach(i => {
     const r = mlParse(i); if (!r || r.error) return;
@@ -1958,6 +1963,7 @@ const A = {
   'end-now'() { if (!S.result) S.result = { winner: leader(), reason: 'manual', round: S.round }; save(); renderRound(); openEnd(); },
   'res-win'(d) { S.result.winner = +d.d; save(); renderEnd(); renderRound(); renderGlance(); },
   'res-me'(d) { S.settings.me = +d.d; save(); renderEnd(); },
+  'res-other'() { S.result.other = !S.result.other; save(); renderEnd(); },
   'res-save'() { S.result.save = S.result.save === false; save(); renderEnd(); },
   'keep-playing'() { S.result = null; save(); $('#dlg-end').close(); renderAll(); },
   'set-target'() { S.settings.target = clamp(Math.round(+$('#target-in').value) || 50, 10, 200); save(); renderAll(); },
@@ -1975,6 +1981,7 @@ const A = {
   'h-tab'(d) { HV.tab = d.d; renderHistory(); },
   'h-fmt'(d, b) { HV[b.dataset.k] = d.d; renderHistory(); },
   'h-fac'(d) { HV.fac = d.d; renderHistory(); },
+  'h-own'(d) { HV.own = d.d; renderHistory(); },
   'n-fmt'(d) { HV.nf = d.d; renderHistory(); },
   'n-auto'() { HV.nem = null; renderHistory(); },
   'h-who'(d) { HV.who = +d.d; HV.drill = {}; HV.openList = null; renderHistory(); },
