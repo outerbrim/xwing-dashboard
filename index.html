@@ -636,6 +636,7 @@ body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: 
 .rl-sec p { margin: 0; font-size: 14px; line-height: 1.45; } .rl-sec ul { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.45; } .rl-sec li { margin: 2px 0; }
 .rl-sec .tk-r { color: #ff6b6b; font-weight: 600; } .rl-sec .tk-p { color: #b58cff; font-weight: 600; }
 .who-l { font-family: var(--font-display); font-weight: 700; font-size: 14px; color: var(--fg); margin: 2px 0 0; }
+.ml-sc { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .ml-note { font-size: 12.5px; color: var(--fg-dim); }
 .g-rbar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
 .g-rbar i { height: 8px; border-radius: 4px; background: var(--surface-3); overflow: hidden; display: block; }
@@ -1821,6 +1822,9 @@ function mlRender() {
   $('#ml-body').innerHTML = `<label class="field" for="ml-date"><span>Date</span><input class="name-in box" type="date" id="ml-date" value="${ds}"></label>
     <label class="field" for="ml-scn"><span>Scenario</span><select class="sel" id="ml-scn"><option value="">No scenario</option>${Object.entries(SCENARIOS).map(([k, v]) => `<option value="${k}" ${k === m.scenario ? 'selected' : ''}>${esc(v.n)}</option>`).join('')}</select></label>
     <label class="field" for="ml-own"><span>Whose game was it?</span><select class="sel" id="ml-own"><option value="">My game (Player 1 is me)</option><option value="1" ${m.other ? 'selected' : ''}>Scored for others (leave out of my stats)</option></select></label>
+    <div class="rl-sec"><h4>Scores</h4><div class="ml-sc">${[0, 1].map(i => `<div><span class="label">${esc(m.p[i].name)}</span><label class="field" for="ml-mi${i}"><span>Mission points</span><input class="name-in box" type="number" inputmode="numeric" min="0" max="999" id="ml-mi${i}" value="${m.p[i].manual || 0}"></label><label class="field" for="ml-sp${i}"><span>Ship points</span><input class="name-in box" type="number" inputmode="numeric" min="0" max="999" id="ml-sp${i}" value="${m.p[i].ships || 0}"></label></div>`).join('')}</div>
+      <label class="field" for="ml-win"><span>Winner</span><select class="sel" id="ml-win">${[0, 1].map(i => `<option value="${i}" ${m.winner === i ? 'selected' : ''}>${esc(m.p[i].name)}</option>`).join('')}<option value="-1" ${m.winner === -1 ? 'selected' : ''}>Draw</option></select></label>
+      <p class="ml-note">Total = mission points + ship points. If you change the scores, the winner is worked out again, unless you pick a different winner here.</p></div>
     <p class="ml-note">To update the lists, paste a new YASB link or XWS for either player. Ships that were destroyed or reached half health keep that status. Leave blank to keep a list as it is.</p>`
     + [0, 1].map(i => `<label class="field" for="ml-n${i}"><span>Player ${i + 1} name</span><input class="name-in box" id="ml-n${i}" value="${esc(m.p[i].name)}" maxlength="24" autocomplete="off"></label><label class="field" for="ml-t${i}"><span>${esc(fName(m.p[i].faction))}${m.p[i].squad ? ' · ' + m.p[i].squad.ships.length + ' ships' : ' · no list'}. Paste a new list to update it</span><textarea id="ml-t${i}" data-ml="${i}" placeholder="Leave blank to keep this list as it is" spellcheck="false" autocomplete="off"></textarea></label><div class="ml-out" id="ml-o${i}"></div>`).join('')
     + `<button class="btn primary" id="ml-go" data-act="ml-save">Save changes</button>`;
@@ -1843,6 +1847,11 @@ function mlSave() {
   const dv = $('#ml-date').value, ds0 = new Date(m.t - new Date(m.t).getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   if (/^\d{4}-\d{2}-\d{2}$/.test(dv) && dv !== ds0) m.t = new Date(dv + 'T12:00:00').getTime();
   m.scenario = $('#ml-scn').value;
+  const nv = i => Math.max(0, Math.min(999, Math.round(+$('#ml-' + i).value || 0)));
+  const was = m.p.map(p => p.score), oldW = m.winner;
+  [0, 1].forEach(i => { const mi = nv('mi' + i), sp = nv('sp' + i); m.p[i].manual = mi; m.p[i].ships = sp; m.p[i].score = mi + sp; });
+  const wv = +$('#ml-win').value, a = m.p[0].score, b = m.p[1].score, changed = a !== was[0] || b !== was[1];
+  m.winner = changed && wv === oldW ? (a === b ? -1 : a > b ? 0 : 1) : wv;
   if ($('#ml-own').value) m.other = true; else delete m.other;
   [0, 1].forEach(i => { m.p[i].name = ($('#ml-n' + i).value.trim().slice(0, 24)) || 'Player ' + (i + 1); });
   [0, 1].forEach(i => {
