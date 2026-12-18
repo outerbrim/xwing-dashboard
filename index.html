@@ -636,6 +636,7 @@ body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: 
 .rl-sec p { margin: 0; font-size: 14px; line-height: 1.45; } .rl-sec ul { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.45; } .rl-sec li { margin: 2px 0; }
 .rl-sec .tk-r { color: #ff6b6b; font-weight: 600; } .rl-sec .tk-p { color: #b58cff; font-weight: 600; }
 .who-l { font-family: var(--font-display); font-weight: 700; font-size: 14px; color: var(--fg); margin: 2px 0 0; }
+.sub .blurb { flex-basis: 100%; color: var(--fg); opacity: .8; }
 .ml-sc { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .ml-note { font-size: 12.5px; color: var(--fg-dim); }
 .g-rbar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
@@ -852,10 +853,18 @@ const saveH = () => { try { localStorage.setItem(HKEY, JSON.stringify(H)); } cat
 let toastT = 0;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2400); }
 const sigOf = ships => ships.map(s => s.pid + ':' + s.ups.map(u => u.id).sort((a, b) => a - b).join('.')).sort().join(';');
+const genericName = n => !n || /['’]s (list|squad)$|^(untitled|new squad|squad|list)\b/i.test(String(n).trim());
+const blurbOf = names => { const a = names.filter(Boolean); return a.slice(0, 3).join(' · ') + (a.length > 3 ? ' +' + (a.length - 3) : ''); };
+function renameSig(sig, name) {
+  let n = 0; name = String(name).trim().slice(0, 40); if (!name) return 0;
+  H.lists.forEach(l => { if (l.sig === sig && l.name !== name) { l.name = name; n++; } });
+  H.matches.forEach(m => m.p.forEach(p => { if (p.squad && p.squad.sig === sig && p.squad.name !== name) { p.squad.name = name; m.u = Date.now(); } }));
+  return n;
+}
 function snapSquad(sq) {
   if (!sq) return null;
   const ships = sq.ships.map(s => ({ pid: s.pid, n: s.n, ship: s.ship, pts: s.pts, init: s.init, ups: s.ups.map(u => ({ id: u.id, n: u.n, s: u.s })), end: shipState(s) }));
-  return { name: sq.name || '', faction: sq.faction, points: sq.points || 0, cost: ships.reduce((a, s) => a + s.pts, 0), sig: sigOf(ships), ships };
+  return { name: genericName(sq.name) ? blurbOf(ships.map(s => s.n)) : sq.name, faction: sq.faction, points: sq.points || 0, cost: ships.reduce((a, s) => a + s.pts, 0), sig: sigOf(ships), ships };
 }
 function addList(sq, pl) {
   if (H.lists.some(l => l.sig === sq.sig)) return false;
@@ -1502,7 +1511,7 @@ function hMatches() {
 }
 function listHead(l, r) {
   const ed = HV.le === l.id;
-  const inner = `${CHEV}<span class="tx">${ed ? `<input class="name-in box inl" data-lname="${l.id}" value="${esc(l.name)}" maxlength="40" aria-label="List name" autocomplete="off">` : `<span class="nm">${esc(l.name)}</span>`}<span class="sub"><span>${l.points} pts</span><span>${l.ships.length} ship${l.ships.length > 1 ? 's' : ''}</span><span>Record ${recHtml(r.w, r.l, r.d)}</span><span>${dateStr(l.saved)}</span>${l.sample ? '<span class="chip">Sample</span>' : ''}</span></span>`;
+  const inner = `${CHEV}<span class="tx">${ed ? `<input class="name-in box inl" data-lname="${l.id}" value="${esc(l.name)}" maxlength="40" aria-label="List name" autocomplete="off">` : `<span class="nm">${esc(l.name)}</span>`}<span class="sub"><span class="blurb">${esc(blurbOf(l.ships.map(x => (D.pilots[x.pid] || {}).n)))}</span><span>${l.points} pts</span><span>${l.ships.length} ship${l.ships.length > 1 ? 's' : ''}</span><span>Record ${recHtml(r.w, r.l, r.d)}</span><span>${dateStr(l.saved)}</span>${l.sample ? '<span class="chip">Sample</span>' : ''}</span></span>`;
   return `<div class="m-head rowh">${ed ? `<div class="m-tog">${inner}</div>` : `<button class="m-tog" data-act="h-open" data-d="${l.id}" aria-expanded="${HOPEN.has(l.id)}">${inner}</button>`}<button class="${ed ? 'btn sm primary' : 'ibtn'}" data-act="l-edit" data-d="${l.id}" aria-label="${ed ? 'Done editing' : 'Edit list name'}">${ed ? 'Done' : PEN}</button></div>`;
 }
 const otherOnly = l => { let o = false, n = false; H.matches.forEach(m => m.p.forEach(p => { if (p.squad && p.squad.sig === l.sig) { if (m.other) o = true; else n = true; } })); return o && !n; };
@@ -1513,7 +1522,8 @@ function hLists() {
   const rows = H.lists.filter(l => (HV.fac === 'all' || l.faction === HV.fac) && listOk(l)), P = S.players;
   const by = {}; rows.forEach(l => (by[l.faction] ||= []).push(l));
   const order = Object.keys(FACTIONS).filter(f => by[f]);
-  return plChips() + facChips() + (order.length ? '' : '<p class="txt">No lists for those filters.</p>') + order.map(f => {
+  const tidy = H.lists.some(l => genericName(l.name)) ? `<div class="chipset"><button class="btn sm" data-act="l-tidy">Auto-name ${H.lists.filter(l => genericName(l.name)).length} generic lists</button></div>` : '';
+  return plChips() + tidy + facChips() + (order.length ? '' : '<p class="txt">No lists for those filters.</p>') + order.map(f => {
     const tot = by[f].reduce((a, l) => { const r = recordOf(l.sig); a.w += r.w; a.l += r.l; a.d += r.d; return a; }, { w: 0, l: 0, d: 0 });
     return `<h4 class="grp">${fDot(f)}${esc(fName(f))} <small>${by[f].length} list${by[f].length > 1 ? 's' : ''} · record ${recHtml(tot.w, tot.l, tot.d)}</small></h4>
       <div class="list-stack">${by[f].map(l => { const r = recordOf(l.sig);
@@ -1826,7 +1836,7 @@ function mlRender() {
       <label class="field" for="ml-win"><span>Winner</span><select class="sel" id="ml-win">${[0, 1].map(i => `<option value="${i}" ${m.winner === i ? 'selected' : ''}>${esc(m.p[i].name)}</option>`).join('')}<option value="-1" ${m.winner === -1 ? 'selected' : ''}>Draw</option></select></label>
       <p class="ml-note">Total = mission points + ship points. If you change the scores, the winner is worked out again, unless you pick a different winner here.</p></div>
     <p class="ml-note">To update the lists, paste a new YASB link or XWS for either player. Ships that were destroyed or reached half health keep that status. Leave blank to keep a list as it is.</p>`
-    + [0, 1].map(i => `<label class="field" for="ml-n${i}"><span>Player ${i + 1} name</span><input class="name-in box" id="ml-n${i}" value="${esc(m.p[i].name)}" maxlength="24" autocomplete="off"></label><label class="field" for="ml-t${i}"><span>${esc(fName(m.p[i].faction))}${m.p[i].squad ? ' · ' + m.p[i].squad.ships.length + ' ships' : ' · no list'}. Paste a new list to update it</span><textarea id="ml-t${i}" data-ml="${i}" placeholder="Leave blank to keep this list as it is" spellcheck="false" autocomplete="off"></textarea></label><div class="ml-out" id="ml-o${i}"></div>`).join('')
+    + [0, 1].map(i => `${m.p[i].squad ? `<label class="field" for="ml-ln${i}"><span>${esc(m.p[i].name)}'s list name</span><input class="name-in box" id="ml-ln${i}" value="${esc(m.p[i].squad.name || '')}" maxlength="40" placeholder="${esc(blurbOf(m.p[i].squad.ships.map(x => x.n)))}" autocomplete="off"></label>` : ''}<label class="field" for="ml-n${i}"><span>Player ${i + 1} name</span><input class="name-in box" id="ml-n${i}" value="${esc(m.p[i].name)}" maxlength="24" autocomplete="off"></label><label class="field" for="ml-t${i}"><span>${esc(fName(m.p[i].faction))}${m.p[i].squad ? ' · ' + m.p[i].squad.ships.length + ' ships' : ' · no list'}. Paste a new list to update it</span><textarea id="ml-t${i}" data-ml="${i}" placeholder="Leave blank to keep this list as it is" spellcheck="false" autocomplete="off"></textarea></label><div class="ml-out" id="ml-o${i}"></div>`).join('')
     + `<button class="btn primary" id="ml-go" data-act="ml-save">Save changes</button>`;
   MLtxt = ['', ''];
 }
@@ -1848,12 +1858,13 @@ function mlSave() {
   if (/^\d{4}-\d{2}-\d{2}$/.test(dv) && dv !== ds0) m.t = new Date(dv + 'T12:00:00').getTime();
   m.scenario = $('#ml-scn').value;
   const nv = i => Math.max(0, Math.min(999, Math.round(+$('#ml-' + i).value || 0)));
-  const was = m.p.map(p => p.score), oldW = m.winner;
-  [0, 1].forEach(i => { const mi = nv('mi' + i), sp = nv('sp' + i); m.p[i].manual = mi; m.p[i].ships = sp; m.p[i].score = mi + sp; });
-  const wv = +$('#ml-win').value, a = m.p[0].score, b = m.p[1].score, changed = a !== was[0] || b !== was[1];
+  const oldW = m.winner; let changed = false;
+  [0, 1].forEach(i => { const mi = nv('mi' + i), sp = nv('sp' + i); if (mi !== (m.p[i].manual || 0) || sp !== (m.p[i].ships || 0)) { changed = true; m.p[i].manual = mi; m.p[i].ships = sp; m.p[i].score = mi + sp; } });
+  const wv = +$('#ml-win').value, a = m.p[0].score, b = m.p[1].score;
   m.winner = changed && wv === oldW ? (a === b ? -1 : a > b ? 0 : 1) : wv;
   if ($('#ml-own').value) m.other = true; else delete m.other;
   [0, 1].forEach(i => { m.p[i].name = ($('#ml-n' + i).value.trim().slice(0, 24)) || 'Player ' + (i + 1); });
+  [0, 1].forEach(i => { const el = $('#ml-ln' + i), sq = m.p[i].squad; if (el && sq) { const v = el.value.trim() || blurbOf(sq.ships.map(x => x.n)); if (v !== sq.name) renameSig(sq.sig, v); } });
   [0, 1].forEach(i => {
     const r = mlParse(i); if (!r || r.error) return;
     const q = mergeKeep(m.p[i].squad, r.squad);
@@ -2012,6 +2023,7 @@ const A = {
     saveH(); HV.te = null; $('#dlg-t').close(); renderHistory();
   },
   't-del'(d) { H.tourn = H.tourn.filter(t => t.id !== d.d); H.del = [...(H.del || []), d.d].slice(-1000); saveH(); renderHistory(); },
+  'l-tidy'() { let n = 0; H.lists.forEach(l => { if (genericName(l.name)) { const nm = blurbOf(l.ships.map(x => (D.pilots[x.pid] || {}).n)); if (nm && renameSig(l.sig, nm)) n++; } }); H.matches.forEach(m => m.p.forEach(p => { if (p.squad && genericName(p.squad.name)) { p.squad.name = blurbOf(p.squad.ships.map(x => x.n)); } })); saveH(); renderHistory(); toast(n ? `Renamed ${n} lists after their pilots` : 'Nothing to rename'); },
   'l-edit'(d) { HV.le = HV.le === d.d ? null : d.d; renderHistory(); },
   'h-open'(d) { HOPEN.has(d.d) ? HOPEN.delete(d.d) : HOPEN.add(d.d); renderHistory(); },
   'h-del'(d, b) { confirmTap(b, 'Tap again to delete', () => { H.matches = H.matches.filter(m => m.id !== d.d); H.del = [...(H.del || []), d.d].slice(-1000); saveH(); renderHistory(); }); },
@@ -2096,7 +2108,7 @@ document.addEventListener('change', e => {
   if (t.dataset.name === '1' && S.settings.p2name) { S.settings.p2name = t.value.trim().slice(0, 20); save(); renderAll(); return; }
   if (t.dataset.name != null) { const p = S.players[+t.dataset.name]; p.name = t.value.trim().slice(0, 24) || 'Player ' + (+t.dataset.name + 1); save(); renderAll(); }
   if (t.dataset.scn != null) { S.scenario = t.value; if (t.value) addLog('Scenario: ' + SCENARIOS[t.value].n); save(); renderAll(); }
-  if (t.dataset.lname != null) { const l = H.lists.find(x => x.id === t.dataset.lname); if (l) { l.name = t.value.trim().slice(0, 40) || l.name; saveH(); renderHistory(); } }
+  if (t.dataset.lname != null) { const l = H.lists.find(x => x.id === t.dataset.lname); if (l) { const nm = t.value.trim().slice(0, 40); if (nm) renameSig(l.sig, nm); saveH(); renderHistory(); } }
 });
 document.addEventListener('animationend', e => e.target.classList.remove('bump'));
 $('#imp-text').addEventListener('input', () => { impSel = null; impSelId = ''; renderImport(); });
